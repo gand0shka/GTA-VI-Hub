@@ -4,6 +4,12 @@
 
 ## Быстрый старт
 
+1. Скачайте [GTA VI Hub для Windows x64](https://github.com/gand0shka/GTA-VI-Hub/releases/latest/download/GTA-VI-Hub-win-x64.zip). В архиве уже есть .NET.
+2. Распакуйте весь ZIP в отдельную папку с правом записи и запустите **GTA VI Hub.exe**.
+3. Нажмите **Добавить сборку** и укажите свою программу или ярлык.
+
+## Сборка из исходников
+
 На Windows с установленным [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) откройте PowerShell в папке проекта и выполните
 
 ```powershell
