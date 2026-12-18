@@ -99,6 +99,7 @@ public partial class Main
         Options.Click+=(_,_)=>{
             clicks=0;
             ChooseDuration(preferences.IntroSeconds);
+            RefreshSaves();
             GamePath.Text=Port.Game??"Не выбрана";
             SkipIntro.IsChecked=preferences.SkipIntro;
             AutoStart.IsChecked=File.Exists(startup);

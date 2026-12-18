@@ -313,6 +313,16 @@
        <StackPanel><TextBlock Text="Папка игры" Foreground="{DynamicResource Muted}"/>
         <TextBlock Name="GamePath" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/></StackPanel>
       </DockPanel>
+      <Border Background="{DynamicResource Panel}" CornerRadius="10" Padding="14" Margin="0,14,0,0">
+       <StackPanel>
+        <DockPanel>
+         <Button Name="BackupSaves" Content="Создать копию" DockPanel.Dock="Right" MinWidth="135"/>
+         <TextBlock Text="Общие сохранения" FontSize="18" Foreground="{DynamicResource Accent}" VerticalAlignment="Center"/>
+        </DockPanel>
+        <TextBlock Name="SaveHint" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,6,0,2"/>
+        <StackPanel Name="SaveRows"/>
+       </StackPanel>
+      </Border>
       <TextBlock Text="Тема оформления" Margin="0,20,0,12" Foreground="{DynamicResource Muted}"/>
       <UniformGrid Columns="3">
        <RadioButton Name="Theme0" Style="{StaticResource SceneChoice}" Tag="{StaticResource PalmsArt}" Content="Пальмы" Margin="0,0,8,0">

@@ -191,6 +191,7 @@ public partial class Main:Window
         InitRadio();
         InitCatalog();
         InitHubUpdate();
+        BackupSaves.Click+=async (_,_)=>await SaveAction(null);
         MaxHeight=SystemParameters.WorkArea.Height;
 
         Builds.SelectionChanged+=(_,_)=>{
