@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+ <PropertyGroup>
+  <OutputType>WinExe</OutputType>
+  <TargetFramework>net10.0-windows</TargetFramework>
+  <UseWPF>true</UseWPF>
+  <UseWindowsForms>true</UseWindowsForms>
+  <ApplicationIcon>VI1.ico</ApplicationIcon>
+  <AssemblyName>GTA VI Hub</AssemblyName>
+  <Nullable>enable</Nullable>
+ </PropertyGroup>
+ <ItemGroup><Resource Include="Intro-*.wav;VI0.ico;VI1.ico;VI2.ico" /></ItemGroup>
+ <ItemGroup>
+  <None Update="VI0.ico" TargetPath="HubTheme0.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  <None Update="VI1.ico" TargetPath="HubTheme1.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  <None Update="VI2.ico" TargetPath="HubTheme2.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+ </ItemGroup>
+</Project>

@@ -1,0 +1,183 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Net.Http;
+using System.Threading.Tasks;
+using System.Text.Json;
+using System.Security.Cryptography;
+using System.Text.RegularExpressions;
+using System.IO.Compression;
+
+namespace Launch;
+
+record Release(Version Version, Uri Url, string Hash, long Size, string Notes = "", string Tag = "");
+record Port(string Name, string Relative, string Repo, string Asset, string Original, string Fingerprint)
+{
+    internal static readonly string Folder = Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory);
+    internal static readonly string Root = Directory.GetParent(Folder)!.FullName;
+    public string Exe => Path.Combine(Root, Relative);
+    public string DirectoryPath => Path.GetDirectoryName(Exe)!;
+    public bool Github => Name=="Vodka";
+    public static readonly Port[] All = {
+        new("Darner", @"Darner\darner.exe","TrustNo1/Darner","darner.exe","2026.12.16.03","F67F8126A127C9384F79D2CAA042D4B720AB6F855879ABF397562E6A0BB02435"),
+        new("MiniXS",@"MiniXS\MiniXS.exe","github/Androtim--MiniVI","MiniXS.exe","2.2.1","4B449AF4ED1EC949A95CC10D3236E14208C269F391FF5DD54030F4C98E47E584"),
+        new("Foxhound",@"Foxhound-v0.8.3.5\Foxhound.exe","github/readmet3xt-lab--foxhound","foxhound-windows-x64.zip","0.8.3.5","67F7BD86701A588FD7DF55D333B9CB48776DAD85FB20CBC9618BA40C435E291A"),
+        new("Vodka",@"Vodka-v0.7.7\vodka.exe","skuza-oss/vodka","vodka-win64.zip","0.7.7","185F9C0A669D08FD0C0A15D0C1CEE5BC3661D1EEAE5AAADB870FB01C43A14185")
+    };
+    public bool Matches(string target)
+    {
+        if (string.Equals(Exe,target,StringComparison.OrdinalIgnoreCase)) return true;
+        if (Name=="Vodka" && string.Equals(target,Path.Combine(DirectoryPath,"vodka-launcher.exe"),StringComparison.OrdinalIgnoreCase)) return true;
+        if (!string.Equals(Path.GetDirectoryName(target),Root,StringComparison.OrdinalIgnoreCase)) return false;
+        return Name switch {
+            "MiniXS" => Path.GetFileName(target) is "MiniXS Series S.cmd" or "MiniXS Series X.cmd" or "MiniXS Series X - Kerosene.cmd",
+            "Vodka" => Path.GetFileName(target)=="Vodka Series X.cmd",
+            _ => false
+        };
+    }
+
+    static readonly HttpClient Http = new() { Timeout=TimeSpan.FromMinutes(6), DefaultRequestHeaders = {{"User-Agent","VI-Hub/1.0"}} };
+    static string Digest(string path)
+    {
+        using var stream=File.OpenRead(path);
+        return Convert.ToHexString(SHA256.HashData(stream));
+    }
+    string Stamp => Path.Combine(Folder,Name+".version");
+    public Version? Installed()
+    {
+        var hash=Digest(Exe);
+        if(hash==Fingerprint) return Version.Parse(Original);
+        if(File.Exists(Stamp) && File.ReadAllLines(Stamp) is [var version,var saved] && saved==hash)
+            return Version.Parse(version);
+        return null;
+    }
+    public async Task<Release> Latest(Version? local)
+    {
+        for(int attempt=0;;attempt++) {
+            try { return await QueryRelease(local); }
+            catch(Exception error) when(attempt<2 && (error is TaskCanceledException or HttpRequestException or JsonException)) {
+                if(error is HttpRequestException {StatusCode: System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.NotFound}) throw;
+                await Task.Delay(500*(attempt+1));
+            }
+        }
+    }
+    async Task<Release> QueryRelease(Version? local)
+    {
+        using var timeout=new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(7));
+        var api=Github?"https://api.github.com/repos/":"https://git.gtahub.st/api/v1/repos/";
+        var json=await Http.GetStringAsync(api+Repo+"/releases/latest",timeout.Token);
+        using var doc=JsonDocument.Parse(json);
+        var root=doc.RootElement;
+        var tag=root.GetProperty("tag_name").GetString()!;
+        if(root.GetProperty("prerelease").GetBoolean() || root.GetProperty("draft").GetBoolean() ||
+           !Version.TryParse(tag.TrimStart('v','V'),out var version)) throw new InvalidDataException("Проверь канал релиза");
+        var asset=root.GetProperty("assets").EnumerateArray().First(x=>x.GetProperty("name").GetString()==Asset);
+        var url=new Uri(asset.GetProperty(Github?"url":"browser_download_url").GetString()!);
+        if(url.Scheme!="https" || url.Host!=(Github?"api.github.com":"git.gtahub.st")) throw new InvalidDataException("Адрес загрузки изменился");
+        var notes=root.GetProperty("body").GetString()??"";
+        if(local!=null && version<=local) return new(version,url,"",0,notes,tag);
+        string hash;
+        if(Github) hash=asset.GetProperty("digest").GetString()?.Replace("sha256:","")??"";
+        else if(Name=="MiniXS") {
+            string sha=await Http.GetStringAsync(url+".sha256",timeout.Token);
+            hash=Regex.Match(sha.Trim(),@"^[a-fA-F0-9]{64}\b").Value;
+        } else {
+            var body=root.GetProperty("body").GetString()!;
+            hash=Regex.Match(body,Regex.Escape(Asset)+@"[^\r\n]{0,60}?\b([0-9a-f]{64})\b",RegexOptions.IgnoreCase).Groups[1].Value;
+            if(hash=="" && Name=="Darner" && Regex.Matches(body,@"\b[0-9a-fA-F]{64}\b").Count==1)
+                hash=Regex.Match(body,@"\b[0-9a-fA-F]{64}\b").Value;
+        }
+        if(!Regex.IsMatch(hash,"^[0-9a-fA-F]{64}$")) throw new InvalidDataException("Нет проверяемой SHA-256");
+        return new(version,url,hash.ToUpperInvariant(),asset.GetProperty("size").GetInt64(),notes,tag);
+    }
+    public async Task Download(Release release,string path,IProgress<string> progress)
+    {
+        using var request=new HttpRequestMessage(HttpMethod.Get, release.Url);
+        request.Headers.Accept.ParseAdd("application/octet-stream");
+        using var timeout=new System.Threading.CancellationTokenSource(TimeSpan.FromMinutes(8));
+        using var response=await Http.SendAsync(request,HttpCompletionOption.ResponseHeadersRead,timeout.Token);
+        response.EnsureSuccessStatusCode();
+        if(response.RequestMessage?.RequestUri?.Scheme!="https" || release.Size is <=0 or > 1073741824) throw new InvalidDataException("Проверь размер и источник");
+        await using var input=await response.Content.ReadAsStreamAsync(timeout.Token);
+        await using var output=File.Create(path);
+        using var hash=IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        byte[] buffer=new byte[131072];
+        int last=-1, count;
+        while((count=await input.ReadAsync(buffer,timeout.Token))!=0) {
+            if(output.Position+count>release.Size) throw new InvalidDataException("Превышен размер файла");
+            await output.WriteAsync(buffer.AsMemory(0,count),timeout.Token);
+            hash.AppendData(buffer,0,count);
+            int pct=(int)(output.Position*100/release.Size);
+            if(last!=pct) { progress.Report($"Загрузка {Name} · {pct}%"); last=pct; }
+        }
+        if(output.Position!=release.Size || Convert.ToHexString(hash.GetHashAndReset())!=release.Hash)
+            throw new InvalidDataException("Ошибка проверки SHA-256");
+    }
+    public void Apply(string package,Release release,Version current,string stage)
+    {
+        if(Digest(package)!=release.Hash || Installed()!=current || release.Version<=current)
+            throw new InvalidDataException("Файлы изменились. Повтори проверку.");
+        var payload=Path.Combine(stage,"payload");
+        Directory.CreateDirectory(payload);
+        var keys=new List<string>();
+        if(Asset.EndsWith(".zip")) {
+            using var zip=ZipFile.OpenRead(package);
+            long total=0;
+            foreach(var entry in zip.Entries) {
+                var key=entry.FullName.Replace('\\','/');
+                if(!Regex.IsMatch(key,@"^[\w. +\-/]+$") || key.Split('/').Any(s=>s==".."||s.TrimEnd(' ','.')!=s))
+                    throw new InvalidDataException("Недопустимый путь ZIP");
+                if(entry.Name.Length==0) continue;
+                if(Name=="Foxhound" && key is not ("Foxhound.exe" or "victory.exe")) continue;
+                if(Name=="Vodka" && key is not ("vodka.exe" or "vodka-launcher.exe" or "SDL3.dll" or "CHANGELOG.md" or "README.md") && !key.StartsWith("shader-replace/")) continue;
+                if((total+=entry.Length)>1500000000) throw new InvalidDataException("Слишком большой архив");
+                var path=Path.Combine(payload,key);
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                entry.ExtractToFile(path);
+                keys.Add(key);
+            }
+            if(Name=="Vodka" && (!keys.Contains("vodka-launcher.exe") || !keys.Any(k=>k.StartsWith("shader-replace/")))) throw new InvalidDataException("Неполный комплект Vodka");
+            if(Name=="Foxhound" && !keys.Contains("victory.exe")) throw new InvalidDataException("Проверь структуру Foxhound");
+        } else {
+            File.Copy(package,Path.Combine(payload,Asset));
+            keys.Add(Asset);
+        }
+        if(!keys.Contains(Path.GetFileName(Exe))) throw new InvalidDataException("Нет EXE");
+        if(Name=="Vodka") {
+            keys.RemoveAll(x=>x.StartsWith("shader-replace/"));
+            keys.Add("shader-replace");
+        }
+        foreach(var key in keys.Where(x=>x.EndsWith(".exe"))) {
+            if(Process.GetProcessesByName(Path.GetFileNameWithoutExtension(key)).Length>0)
+                throw new IOException("Закрой "+key+" перед обновлением");
+        }
+        var backup=Path.Combine(Root,"Archive - old builds",Name+" "+current+" "+DateTime.Now.ToString("yyyyMMdd-HHmmss-fff"));
+        Directory.CreateDirectory(backup);
+        var undo=new Stack<Action>();
+        void Move(string from,string to) {
+            if(Directory.Exists(from)) Directory.Move(from,to);
+            else File.Move(from,to);
+        }
+        try {
+            foreach(var key in keys) {
+                var live=Path.Combine(DirectoryPath,key);
+                var old=Path.Combine(backup,key);
+                var file=Path.Combine(payload,key);
+                if(Path.Exists(live)) {
+                    if(File.GetAttributes(live).HasFlag(FileAttributes.ReparsePoint)) throw new IOException("Ссылка вместо файла "+key);
+                    Move(live,old);
+                    undo.Push(()=>Move(old,live));
+                }
+                Move(file,live);
+                undo.Push(()=>Move(live,file));
+            }
+            File.WriteAllLines(Stamp+".tmp",[release.Version.ToString(),Digest(Exe)]);
+            File.Move(Stamp+".tmp",Stamp,true);
+        } catch {
+            while(undo.TryPop(out var revert)) revert();
+            throw;
+        }
+    }
+}

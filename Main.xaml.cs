@@ -1,0 +1,513 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media.Animation;
+
+namespace Launch;
+
+record Entry(string Path,string Target,Port? Port,ImageSource Icon)
+{
+    public string Label => System.IO.Path.GetFileNameWithoutExtension(Path);
+    public string Name => Label.Split(" - ",2)[0];
+    public string Variant => (Label.Split(" - ",2).ElementAtOrDefault(1)??"").Replace("Series X with Kerosene","Series X + Kerosene").Replace("Launcher","Лаунчер");
+    public string Status {get;set;} = Port==null?"Локальная":"Проверка…";
+    public string Tone {get;set;}="#B9B2CA";
+    public string Detail {get;set;}=Target;
+    public Release? Latest;
+    public string Description => Port?.Name switch {
+        "Darner" => "Запуск игры с сохранёнными настройками Darner. Нажми F1 в игре, чтобы изменить графику, DLSS, генерацию кадров и управление.",
+        "Foxhound" => "Открывает Foxhound для выбора профиля консоли и подготовки шейдеров. Профиль игры загружается из папки сборки.",
+        "MiniXS" when Target.EndsWith("Kerosene.cmd") => "Series X с трейнером Kerosene через ViceHook. Вывод 2560×1440, лимит 60 FPS, аппаратная трассировка выключена.",
+        "MiniXS" when Target.EndsWith("Series S.cmd") => "Облегчённый профиль Series S. Вывод 2560×1440, лимит 60 FPS, аппаратная трассировка выключена.",
+        "MiniXS" when Target.EndsWith(".cmd") => "Профиль Series X с повышенной детализацией. Вывод 2560×1440, лимит 60 FPS, аппаратная трассировка выключена.",
+        "Vodka" when Target.EndsWith("launcher.exe") => "Открывает меню Vodka. Перед запуском можно выбрать профиль консоли, настроить графику и подготовить шейдеры.",
+        "Vodka" when Target.EndsWith(".cmd") => "Прямой запуск Series X в 2560×1440 с лимитом 60 FPS. Аппаратная трассировка и моды отключены.",
+        _ => "Запуск файла  ·  "+Target
+    };
+    public Version? Current;
+    public Release? Next;
+}
+static class Program
+{
+    [STAThread]
+    public static int Main(string[] args)
+    {
+        try {
+            var app=new Application();
+            if(args.Contains("--check")) {
+                var win=new Main();
+                win.Opacity=0;
+                win.ShowInTaskbar=false;
+                win.ShowActivated=false;
+                win.Loaded+=async (_,_)=> {
+                    await win.Check();
+                    win.UpdateLayout();
+                    File.WriteAllLines(Path.Combine(Port.Folder,"check.txt"),win.Report());
+                    app.Shutdown();
+                };
+                return app.Run(win);
+            }
+            using var mutex=new System.Threading.Mutex(true,@"Local\VI-Hub-"+System.IO.Path.GetFileName(Port.Folder),out bool first);
+            if(!first) {
+                foreach(var other in Process.GetProcessesByName("GTA VI Hub"))
+                    if(other.Id!=Environment.ProcessId && other.MainWindowHandle!=IntPtr.Zero) {
+                        ShowWindow(other.MainWindowHandle,9);
+                        SetForegroundWindow(other.MainWindowHandle);
+                    }
+                return 0;
+            }
+            var window=new Main();
+            if(!window.preferences.SkipIntro) window.PrepareIntro();
+            window.Loaded+=async (_,_)=>await window.Check();
+            return app.Run(window);
+        } catch(Exception e) {
+            if(args.Contains("--check")) File.WriteAllText(Path.Combine(Port.Folder,"check.txt"),e.ToString());
+            else MessageBox.Show(e.Message,"GTA VI Hub");
+            return 1;
+        }
+    }
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr hwnd);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool ShowWindow(IntPtr hwnd,int cmd);
+}
+
+public partial class Main:Window
+{
+    readonly dynamic shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")!)!;
+    readonly List<Entry> items=new();
+    bool checking,installing;
+    Entry? Selected=>Builds.SelectedItem as Entry;
+    System.Media.SoundPlayer? chime;
+    Storyboard? playing;
+    bool previewLocked;
+    void InitIntro()
+    {
+        Intro.MouseDown+=(_,e)=>{e.Handled=true;if(!previewLocked) FinishIntro();};
+        PreviewKeyDown+=(_,e)=>{
+            if(!Intro.IsVisible)return;
+            e.Handled=true;
+            if(!previewLocked) FinishIntro();
+        };
+        Closed+=(_,_)=>FinishIntro();
+    }
+    internal void PrepareIntro()
+    {
+        Intro.Visibility=Visibility.Visible;
+        Loaded+=(_,_)=>PlayIntro();
+    }
+    void PlayIntro(bool isPreview=false)
+    {
+        if(playing!=null)return;
+        Intro.Visibility=Visibility.Visible;
+        previewLocked=isPreview;
+        Landscape.Scene=preview;
+        var sequence=new Storyboard();
+        void Animate(string target,string property,double from,double to,double start,double span,double ease=0){
+            var anim=new DoubleAnimation(from,to,TimeSpan.FromSeconds(span*introSeconds)){
+                BeginTime=TimeSpan.FromSeconds(start*introSeconds),DecelerationRatio=ease
+            };
+            Storyboard.SetTargetName(anim,target);
+            Storyboard.SetTargetProperty(anim,new PropertyPath(property));
+            sequence.Children.Add(anim);
+        }
+        Animate("Landscape","Progress",0,1,0,1);
+        Animate("Landscape","Opacity",0,1,0,.13);
+        Animate("BootMark","Opacity",0,1,.43,.105);
+        Animate("MarkShift","Y",12,0,.43,.16,1);
+        Animate("Caption","Opacity",0,1,.54,.11);
+        Animate("Intro","Opacity",1,0,.87,.13);
+        playing=sequence;
+        sequence.Completed+=(_,_)=>{if(playing==sequence) FinishIntro();};
+        sequence.Begin(this,true);
+        try {
+            var sound=Application.GetResourceStream(new Uri($"pack://application:,,,/GTA%20VI%20Hub;component/Intro-{preview}-{introSeconds}.wav"));
+            chime=new System.Media.SoundPlayer(sound.Stream);
+            chime.Load();
+            chime.Play();
+        } catch(Exception error) { Debug.WriteLine(error); }
+    }
+    void FinishIntro()
+    {
+        previewLocked=false;
+        Intro.Visibility=Visibility.Collapsed;
+        playing?.Remove(this);
+        playing=null;
+        if(chime==null) return;
+        chime.Stop();
+        chime.Stream?.Dispose();
+        chime.Dispose();
+        chime=null;
+    }
+    [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
+    static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        SetTaskbarTheme(preview);
+        ApplyCaption();
+    }
+
+    void ApplyCaption()
+    {
+        if (SystemParameters.HighContrast) return;
+        var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+        if(hwnd==IntPtr.Zero) return;
+        static int Native(Color color) => color.R | (color.G << 8) | (color.B << 16);
+        void SetColor(int attribute, int value) =>
+            DwmSetWindowAttribute(hwnd, attribute, ref value, sizeof(int));
+
+        SetColor(20, 1);          // Immersive dark mode
+        SetColor(35, Native((Color)Resources["TitleColor"]));
+        SetColor(36, 0xF5F5F5);   // Text
+        SetColor(34, Native(((SolidColorBrush)Resources["Line"]).Color));
+    }
+
+    public Main()
+    {
+        InitializeComponent();
+        InitIntro();
+        InitDialogs();
+        InitPanels();
+        InitRadio();
+        MaxHeight=SystemParameters.WorkArea.Height;
+
+        Builds.SelectionChanged+=(_,_)=>{
+            State();
+            if(Selected!=null) Builds.ScrollIntoView(Selected);
+        };
+        Refresh.Click+=async (_,_)=>await Check();
+        UpdateBuild.Click+=(_,_)=>OpenNotes();
+        Launch.Click+=(_,_)=>Run();
+        Builds.MouseDoubleClick+=(_,e)=>{if(Builds.ContainerFromElement(e.OriginalSource as DependencyObject) is ListBoxItem) Run();};
+        AddBuild.Click+=async (_,_)=>await Add();
+        RemoveBuild.Click+=async (_,_)=>await Remove();
+        Closing+=(_,e)=>{
+            if(DialogLayer.IsVisible){ e.Cancel=true; FinishDialog(false); }
+            else if(installing){ e.Cancel=true; _=Prompt("Идёт обновление","Дождись завершения установки, затем закрой хаб."); }
+        };
+        ReadLinks(null);
+    }
+    [System.Runtime.InteropServices.DllImport("shell32.dll",CharSet=System.Runtime.InteropServices.CharSet.Unicode)]
+    static extern uint ExtractIconEx(string file,int index,IntPtr large,IntPtr small,uint count);
+    ImageSource Logo(string file,string label)
+    {
+        if(File.Exists(file) && Path.GetExtension(file).Equals(".exe",StringComparison.OrdinalIgnoreCase)) {
+            try {
+                using var icon=ExtractIconEx(file,-1,IntPtr.Zero,IntPtr.Zero,0) is >0 and <65536 ? System.Drawing.Icon.ExtractAssociatedIcon(file) : null;
+                var generic=System.Drawing.SystemIcons.Application;
+                if(icon!=null && !SameIcon(icon,generic))
+                    return System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(icon.Handle,Int32Rect.Empty,BitmapSizeOptions.FromEmptyOptions());
+            } catch {}
+        }
+        
+        var name=label.Split(" - ")[0].Trim();
+        var color=Color.FromRgb(192,202,204);
+        var drawing=new DrawingGroup();
+        using(var dc=drawing.Open()){
+            dc.DrawRoundedRectangle(new SolidColorBrush(color),null,new Rect(0,0,40,40),8,8);
+            var initials=new string(name.Where(char.IsUpper).Take(2).ToArray());
+            if(initials.Length==0) initials=StringInfo.GetNextTextElement(name).ToUpperInvariant();
+            var text=new FormattedText(initials,CultureInfo.CurrentCulture,FlowDirection.LeftToRight,new Typeface("Bahnschrift"),19,Brushes.Black,1);
+            dc.DrawText(text,new Point(20-text.Width/2,19-text.Height/2));
+        }
+        return new DrawingImage(drawing);
+    }
+    static bool SameIcon(System.Drawing.Icon a,System.Drawing.Icon b)
+    {
+        using var left=a.ToBitmap();
+        using var right=b.ToBitmap();
+        if(left.Size!=right.Size) return false;
+        for(int x=0;x<left.Width;x++)
+            for(int y=0;y<left.Height;y++) if(left.GetPixel(x,y)!=right.GetPixel(x,y)) return false;
+        return true;
+    }
+    void InitRadio()
+    {
+        for(int i=0;i<52;i++)
+            MinorTicks.Children.Add(new Border {
+                Width=1, BorderThickness=new Thickness(0,1,0,1),
+                BorderBrush=Brushes.LightSlateGray, SnapsToDevicePixels=true
+            });
+        void Step(int direction)
+        {
+            if(items.Count==0 || installing || !Library.IsEnabled) return;
+            int current=Builds.SelectedIndex;
+            Builds.SelectedIndex=current<0 ? (direction>0?0:items.Count-1)
+                : (current+direction+items.Count)%items.Count;
+        }
+        Radio.PreviewMouseWheel+=(_,e)=>{
+            if(e.Delta==0)return;
+            Step(-Math.Sign(e.Delta));
+            e.Handled=true;
+        };
+        PreviewKeyDown+=(_,e)=>{
+            if(!Library.IsEnabled || Intro.IsVisible || Keyboard.Modifiers!=ModifierKeys.None ||
+                e.Key is not (Key.Left or Key.Right)) return;
+            Step(e.Key==Key.Right?1:-1);
+            e.Handled=true;
+        };
+        double start=0,offset=0;
+        int IndexAt(double x)=>Math.Clamp((int)(x/Dial.ActualWidth*items.Count),0,items.Count-1);
+        Dial.MouseLeftButtonDown+=(_,e)=>{
+            if(items.Count==0 || !Library.IsEnabled || installing)return;
+            Dial.Focus();
+            start=e.GetPosition(Dial).X;
+            double distance=start-(Needle.X+Tune.Width/2);
+            offset=Selected!=null && Math.Abs(distance)<=8 ? distance : 0;
+            Dial.CaptureMouse();
+            e.Handled=true;
+        };
+        Dial.MouseMove+=(_,e)=>{
+            if(!Dial.IsMouseCaptured)return;
+            if(e.LeftButton!=MouseButtonState.Pressed || items.Count==0){Dial.ReleaseMouseCapture();return;}
+            double x=e.GetPosition(Dial).X;
+            if(!IsTuning){
+                if(Math.Abs(x-start)<SystemParameters.MinimumHorizontalDragDistance)return;
+                IsTuning=true;
+                Dial.Cursor=Cursors.SizeWE;
+                Needle.BeginAnimation(TranslateTransform.XProperty,null);
+                Tune.Visibility=Visibility.Visible;
+            }
+            x-=offset;
+            Needle.X=Math.Clamp(x-Tune.Width/2,0,Dial.ActualWidth-Tune.Width);
+            int index=IndexAt(x);
+            if(Builds.SelectedIndex!=index) Builds.SelectedIndex=index;
+        };
+        Dial.MouseLeftButtonUp+=(_,e)=>{
+            if(!Dial.IsMouseCaptured)return;
+            if(items.Count>0 && Library.IsEnabled && !installing)
+                Builds.SelectedIndex=IndexAt(IsTuning?e.GetPosition(Dial).X-offset:start);
+            Dial.ReleaseMouseCapture();
+            e.Handled=true;
+        };
+        Dial.LostMouseCapture+=(_,_)=>{
+            bool dragged=IsTuning;
+            IsTuning=false;
+            if(dragged && Selected!=null) Builds.ScrollIntoView(Selected);
+            Dial.Cursor=Cursors.Hand;
+            DisplayStation(Builds.SelectedIndex);
+            PositionNeedle();
+        };
+        Dial.SizeChanged+=(_,_)=>PositionNeedle();
+    }
+    public static readonly DependencyProperty IsTuningProperty =
+        DependencyProperty.Register(nameof(IsTuning),typeof(bool),typeof(Main),new PropertyMetadata(false));
+    public bool IsTuning {
+        get => (bool)GetValue(IsTuningProperty);
+        private set => SetValue(IsTuningProperty,value);
+    }
+    void DisplayStation(int index)
+    {
+        var entry=index>=0 && index<items.Count?items[index]:null;
+        Station.Text=entry==null?"GTA VI Hub":entry.Name+(entry.Variant.Length==0?"":" · "+entry.Variant);
+        Channel.Text=entry==null?"":(index+1).ToString("00");
+    }
+    void PositionNeedle()
+    {
+        if(IsTuning)return;
+        bool visible=Tune.Visibility==Visibility.Visible;
+        Tune.Visibility=Selected==null?Visibility.Hidden:Visibility.Visible;
+        if(Selected==null || items.Count==0 || Dial.ActualWidth<=0)return;
+        MoveNeedle(Dial.ActualWidth*(Builds.SelectedIndex+.5)/items.Count,visible);
+    }
+    void MoveNeedle(double center,bool smooth)
+    {
+        double target=Math.Clamp(center-Tune.Width/2,0,Math.Max(0,Dial.ActualWidth-Tune.Width));
+        if(smooth && (double)Needle.GetAnimationBaseValue(TranslateTransform.XProperty)==target)return;
+        double from=Needle.X;
+        Needle.BeginAnimation(TranslateTransform.XProperty,null);
+        Needle.X=target;
+        if(!smooth || !SystemParameters.ClientAreaAnimation || Math.Abs(target-from)<1)return;
+        var glide=new DoubleAnimation(from,target,TimeSpan.FromMilliseconds(190)){
+            EasingFunction=new CubicEase{EasingMode=EasingMode.EaseOut},FillBehavior=FillBehavior.Stop
+        };
+        Needle.BeginAnimation(TranslateTransform.XProperty,glide);
+    }
+    void ReadLinks(string? selected)
+    {
+        items.Clear();
+        foreach(var path in Directory.GetFiles(Port.Folder,"*.lnk").OrderBy(Path.GetFileName)) {
+            string target="",icon="";
+            try {
+                dynamic link=shell.CreateShortcut(path);
+                target=link.TargetPath;
+                icon=link.IconLocation;
+            } catch {}
+            var port=Port.All.FirstOrDefault(p=>p.Matches(target));
+            string source=icon.Split(',')[0];
+            if(!File.Exists(source)) source=target;
+            items.Add(new Entry(path,target,port,Logo(source,Path.GetFileNameWithoutExtension(path))));
+        }
+        Ticks.Children.Clear();
+        foreach(var item in items)
+            Ticks.Children.Add(new Border { Width=1, Height=14, Background=Brushes.Silver, ToolTip=item.Label });
+        Builds.ItemsSource=items;
+        Builds.Items.Refresh();
+        Builds.SelectedItem=items.FirstOrDefault(i=>i.Path==selected);
+        if(Selected!=null) Builds.ScrollIntoView(Selected);
+        State();
+    }
+    void State()
+    {
+        Options.IsEnabled=!installing;
+        News.IsEnabled=Selected?.Latest!=null && !installing && !checking;
+        CountLabel.Text=items.Count.ToString();
+        DisplayStation(Builds.SelectedIndex);
+
+        Radio.IsEnabled=items.Count>0 && !installing;
+        PositionNeedle();
+        Empty.Visibility=items.Count==0?Visibility.Visible:Visibility.Collapsed;
+        Launch.IsEnabled=Selected!=null && !installing;
+        RemoveBuild.IsEnabled=Selected!=null && !installing && !checking;
+        Refresh.IsEnabled=AddBuild.IsEnabled=!checking && !installing;
+        UpdateBuild.ToolTip = installing ? "Идёт установка" : checking ? "Проверяю обновления…" :
+            Selected == null ? "Выбери сборку" : Selected.Port == null ? "Для этой сборки источник обновлений не настроен" :
+            Selected.Next != null ? $"Посмотреть изменения {Selected.Port.Name} {Selected.Next.Version}" : Selected.Detail;
+        Builds.IsEnabled=!installing;
+        UpdateBuild.IsEnabled=Selected?.Next!=null && !checking && !installing;
+        if(!installing) {
+            Info.Text=Selected?.Detail??(checking?"Проверяю обновления…":"");
+            Info.ToolTip=Info.Text;
+        }
+    }
+    internal IEnumerable<string> Report()=>items.Select(i=>$"{File.Exists(i.Target)} {i.Label} {i.Status} {i.Detail} {i.Icon.GetType().Name}");
+    void RefreshRows()
+    {
+        var selected=Selected;
+        Builds.Items.Refresh();
+        Builds.SelectedItem=selected;
+        State();
+    }
+    internal async Task Check()
+    {
+        if(checking || installing) return;
+        checking=true;
+        State();
+        var chosen=Selected;
+        foreach(var item in items.Where(i=>i.Port!=null)) {
+            item.Status="Проверка…";
+            item.Next=null;
+        }
+        Builds.Items.Refresh();
+        await Task.WhenAll(items.Where(i=>i.Port!=null).GroupBy(i=>i.Port!).Select(async group=>{
+            var port=group.Key;
+            Version? local=null;
+            string DisplayVersion() => local!=null && port.Name=="Darner" ? $"{local.Major}.{local.Minor:00}.{local.Build:00}.{local.Revision:00}" : local?.ToString()??"";
+            try {
+                local=await Task.Run(port.Installed);
+                foreach(var item in group) {
+                    item.Status=local==null?"Проверка…":"v"+DisplayVersion()+"  …";
+                    item.Detail=port.Name+" · Проверяю обновления…";
+                }
+                RefreshRows();
+                var latest=await port.Latest(local);
+                if(local==null && port.Asset.EndsWith(".exe") && await Task.Run(()=>Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(port.Exe))))==latest.Hash) local=latest.Version;
+                foreach(var i in group) {
+                    i.Latest=latest;
+                    i.Current=local;
+                    i.Next=local!=null && latest.Version>local ? latest:null;
+                    string display=DisplayVersion();
+                    i.Status=local==null?"Сверить версию":i.Next!=null?"↑ "+latest.Version:"v"+display;
+                    i.Tone=i.Next!=null?"#F2C885":"#C2CACC";
+                    i.Detail=local==null?$"Файл изменён вручную. Последний релиз {latest.Version}":i.Next!=null?$"{port.Name}  {display} → {latest.Version}   ·   {latest.Size/1048576.0:F1} МБ":$"{port.Name}  {display}   ·   Обновлений нет";
+                    i.Detail+=port.Repo.StartsWith("github/")?"   ·   Зеркало GTA HUB":port.Github?"   ·   GitHub":"   ·   GTA HUB";
+                }
+            } catch(Exception e) {
+                foreach(var i in group) {
+                    i.Status=local==null?"Ошибка файла":"v"+DisplayVersion()+"  ⚠"; i.Tone="#FFB690";
+                    i.Detail=port.Name+" · "+(local==null?"Проверка файла":"Обновления не проверены")+" · "+(e is TaskCanceledException?"Истекло время ожидания":e.GetBaseException().Message);
+                }
+            }
+            RefreshRows();
+        }));
+        var now=Selected??chosen;
+        Builds.Items.Refresh();
+        Builds.SelectedItem=now;
+        checking=false;
+        State();
+    }
+    async Task Install()
+    {
+        if(Selected is not { Port:Port port, Next:Release release, Current:Version version } || installing || checking) return;
+        if(!await Prompt("Обновить сборку?",$"Версия {version} → {release.Version} для всех профилей.\nИсточник — {release.Url.Host}\n\nПредыдущие файлы сохранятся в папке Archive - old builds.","Обновить",Selected)) return;
+        var chosen=Selected.Path;
+        string stage=Path.Combine(Port.Folder,"update-"+Guid.NewGuid().ToString("N"));
+        installing=true;
+        State();
+        try {
+            Directory.CreateDirectory(stage);
+            string package=Path.Combine(stage,port.Asset);
+            Info.Text="Соединение…";
+            await port.Download(release,package,new Progress<string>(s=>Info.Text=s));
+            Info.Text="Проверка и установка…";
+            await Task.Run(()=>port.Apply(package,release,version,stage));
+            ReadLinks(chosen);
+        } catch(Exception ex) {await Prompt("Ошибка обновления",ex.Message,null,Selected);}
+        finally {
+            try{if(Directory.Exists(stage))Directory.Delete(stage,true);}catch{}
+            installing=false;
+            await Check();
+        }
+    }
+    void Run()
+    {
+        if(Selected is not Entry item || installing) return;
+        try {Process.Start(new ProcessStartInfo(item.Path){UseShellExecute=true});}
+        catch(Exception ex){_=Prompt("Не удалось запустить сборку",ex.Message,null,item);}
+    }
+    async Task Add()
+    {
+        var dialog=new Microsoft.Win32.OpenFileDialog {Multiselect=true,DereferenceLinks=false,Filter="Сборки|*.exe;*.cmd;*.bat;*.lnk"};
+        if(dialog.ShowDialog(this)!=true)return;
+        string? selected=null;
+        try {
+            foreach(var file in dialog.FileNames) {
+                string name=Path.GetFileNameWithoutExtension(file);
+                selected=Path.Combine(Port.Folder,name+".lnk");
+                if(string.Equals(selected,file,StringComparison.OrdinalIgnoreCase))continue;
+                for(int n=2;File.Exists(selected);n++) selected=Path.Combine(Port.Folder,$"{name} ({n}).lnk");
+                if(file.EndsWith(".lnk",StringComparison.OrdinalIgnoreCase)) File.Copy(file,selected);
+                else {
+                    dynamic link=shell.CreateShortcut(selected);
+                    link.TargetPath=file;
+                    link.WorkingDirectory=Path.GetDirectoryName(file);
+                    link.Save();
+                }
+            }
+        } catch(Exception e){await Prompt("Не удалось добавить сборку",e.Message);}
+        ReadLinks(selected);
+        await Check();
+    }
+    async Task Remove()
+    {
+        if(Selected is not Entry item || checking || installing) return;
+        if(!await Prompt("Убрать сборку из списка?","Ярлык переместится в папку Removed. Файлы сборки и сохранения останутся на месте.","Убрать из списка",item)) return;
+        try {
+            string archive=Directory.CreateDirectory(Path.Combine(Port.Folder,"Removed")).FullName;
+            if(File.GetAttributes(archive).HasFlag(FileAttributes.ReparsePoint)) throw new IOException("Проверь каталог Removed");
+            string dest=Path.Combine(archive,item.Label+".lnk");
+            if(File.Exists(dest)) dest=Path.Combine(archive,item.Label+" "+Guid.NewGuid()+".lnk");
+            File.Move(item.Path,dest);
+
+            items.Remove(item);
+            if(Ticks.Children.Count>0) Ticks.Children.RemoveAt(Ticks.Children.Count-1);
+            Builds.Items.Refresh();
+            Builds.SelectedIndex=-1;
+            State();
+        } catch(Exception e){await Prompt("Не удалось убрать сборку",e.Message,null,item);}
+    }
+}
+
+
+
+
+

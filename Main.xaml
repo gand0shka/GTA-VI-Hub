@@ -1,0 +1,378 @@
+<Window xmlns:hub="clr-namespace:Launch" x:Name="HubWindow" x:Class="Launch.Main" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="GTA VI Hub"
+ Width="764" Height="796" MinWidth="704" MinHeight="480" WindowStartupLocation="CenterScreen"
+ Background="{DynamicResource Base}" Foreground="{DynamicResource TextColor}" FontFamily="Bahnschrift, Segoe UI" FontSize="15" UseLayoutRounding="True">
+ <Window.Resources>
+  <Style TargetType="ScrollBar">
+   <Style.Triggers>
+    <Trigger Property="Orientation" Value="Vertical">
+     <Setter Property="Width" Value="12"/>
+     <Setter Property="Template"><Setter.Value>
+             <ControlTemplate TargetType="ScrollBar">
+              <Track Name="PART_Track" Orientation="Vertical" IsDirectionReversed="True">
+               <Track.Resources>
+                <Style TargetType="RepeatButton">
+                 <Setter Property="Focusable" Value="False"/>
+                 <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate></Setter.Value></Setter>
+                </Style>
+               </Track.Resources>
+               <Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand"/></Track.DecreaseRepeatButton>
+               <Track.Thumb>
+                <Thumb Cursor="Hand">
+                 <Thumb.Template>
+                  <ControlTemplate TargetType="Thumb">
+                   <Grid Background="Transparent">
+                    <Border Name="Grip" Width="4" CornerRadius="2" Background="{DynamicResource Accent}" Opacity="0.68"/>
+                   </Grid>
+                   <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Grip" Property="Opacity" Value="1"/></Trigger>
+                    <Trigger Property="IsDragging" Value="True"><Setter TargetName="Grip" Property="Opacity" Value="1"/></Trigger>
+                   </ControlTemplate.Triggers>
+                  </ControlTemplate>
+                 </Thumb.Template>
+                </Thumb>
+               </Track.Thumb>
+               <Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand"/></Track.IncreaseRepeatButton>
+              </Track>
+             </ControlTemplate>
+            </Setter.Value></Setter>
+    </Trigger>
+   </Style.Triggers>
+  </Style>
+  <LinearGradientBrush x:Key="PalmSun" StartPoint="0,0" EndPoint="0.35,1">
+   <GradientStop Color="#FFD489" Offset="0"/><GradientStop Color="#FF7896" Offset=".55"/><GradientStop Color="#DA61EF" Offset="1"/>
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="KeyFace" StartPoint="0,0" EndPoint="0,1">
+   <GradientStop Color="#3D4144"/><GradientStop Color="#292C30" Offset="1"/>
+  </LinearGradientBrush>
+  <Style TargetType="Button">
+   <Setter Property="Background" Value="{StaticResource KeyFace}"/>
+   <Setter Property="Foreground" Value="#F4F4EF"/>
+   <Setter Property="FontWeight" Value="Medium"/>
+   <Setter Property="Padding" Value="16,0"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+   <Setter Property="Height" Value="40"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+    <Border Name="Bed" Background="#0C0D0E" CornerRadius="8" SnapsToDevicePixels="True">
+     <Border Name="Surface" CornerRadius="8" Margin="0,0,0,2" Background="{TemplateBinding Background}" BorderBrush="#35FFFFFF" BorderThickness="1">
+      <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
+     </Border>
+    </Border>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="#AAFFFFFF"/></Trigger>
+     <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
+     <Trigger Property="IsPressed" Value="True"><Setter TargetName="Surface" Property="Margin" Value="0,2,0,0"/><Setter TargetName="Surface" Property="Opacity" Value=".78"/></Trigger>
+     <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Bed" Property="Opacity" Value=".48"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+<DataTemplate x:Key="PalmsArt"><Canvas ClipToBounds="True" HorizontalAlignment="Right" Width="340" Height="132">
+    <Ellipse Canvas.Left="126" Canvas.Top="17" Width="148" Height="148" Fill="{StaticResource PalmSun}"/>
+    <Path Stroke="#B74378" StrokeThickness="3" Data="M125 74 H277 M125 84 H277 M125 95 H277 M125 107 H277"/>
+    <Path Fill="#492453" Data="M0 132 L0 120 25 120 25 105 50 105 50 86 66 86 66 79 73 79 73 86 79 86 79 117 97 117 97 61 113 56 113 116 120 116 120 90 140 90 140 112 160 112 160 96 186 96 186 110 208 110 208 72 225 72 225 113 250 113 250 84 289 84 289 115 340 115 340 132 Z"/>
+    <Path Stroke="#FFAB96" StrokeThickness="2" StrokeDashArray="1.5 2" Data="M101 68 H112 M101 75 H112 M101 89 H112 M53 91 H77 M53 99 H77 M211 79 H225 M211 85 H225 M211 99 H225"/>
+    <Path Fill="#171324" Data="M0 132 L0 127 60 124 60 113 91 113 91 119 136 119 136 112 155 112 155 118 201 118 201 103 240 103 240 115 340 108 340 132 Z"/>
+    <Path Fill="#171324" Data="M308 140 Q298 74 269 42 Q282 73 293 140 Z M270 43 Q234 4 200 38 Q228 29 240 37 L232 39 Q252 38 270 43 M270 43 Q227 30 217 74 Q227 61 241 56 L239 61 Q252 48 270 43 M270 43 Q246 48 255 83 Q256 65 270 43 M270 43 Q267 4 236 0 Q251 7 254 20 L250 18 Q263 31 270 43 M270 43 Q290 2 330 20 Q308 19 298 30 L304 30 Q282 32 270 43 M270 43 Q310 27 326 68 Q312 55 298 53 L302 58 Q288 48 270 43 M270 43 Q299 43 296 81 Q287 56 270 43"/>
+   </Canvas></DataTemplate>
+<DataTemplate x:Key="CoastArt"><Canvas ClipToBounds="True" Width="390" Height="132" HorizontalAlignment="Right">
+    <Ellipse Canvas.Left="177" Canvas.Top="14" Width="86" Height="86" Fill="#CDFFF6"/>
+    <Path Stroke="#B8EEFF" StrokeThickness="2" Data="M71 23h2 M134 39h2 M288 11h2 M319 36h2 M33 58h2 M144 12h2 M268 54h2 M355 12h2"/>
+    <Path Fill="#21567A" Data="M0 94L70 61 95 70 127 48 169 79 207 90 291 55 316 73 390 38V115H0Z"/>
+    <Path Fill="#0A2847" Data="M0 86H390V132H0Z"/>
+    <Path Stroke="#54DAD7" StrokeThickness="2" Data="M175 88H265 M186 92H244 M199 96H261 M166 100H217 M193 104H238 M201 109H222 M175 115H212 M194 121H230 M211 127H222 M95 101H129 M270 115H300 M53 118H87"/>
+    <Path Stroke="#9FB4C2" StrokeThickness="1" Opacity=".5" Data="M36 19h1M79 51h1M215 7h1M195 3h1M102 32h1M98 39h1M257 33h1M366 44h1M151 32h1M160 12h1M301 58h1M116 14h1"/>
+    <Path Fill="#103249" Data="M0 94L30 75 40 77 63 67 86 83 117 74 144 87 163 94Z M289 92L351 72 368 75 390 67V99Z"/>
+    <Path Stroke="#FDD7A1" StrokeThickness="1" StrokeDashArray="1 4 3 2 1 7" Data="M93 86H166 M274 85H322"/>
+    <Path Fill="#09172B" Data="M0 99L46 88 86 96 107 109 173 132H0Z M260 132L295 102 340 90 390 97V132Z M321 94L329 42H341L350 96Z M325 42V31L335 22 345 31V42Z"/>
+    <Path Fill="#FFEFB0" Data="M329 33H341V39H329Z"/>
+    <Path Fill="#45CEFFF9" Data="M329 33L161 8 155 58 329 39Z"/>
+   </Canvas></DataTemplate>
+<DataTemplate x:Key="RoadArt"><Canvas ClipToBounds="True" Width="390" Height="132" HorizontalAlignment="Right">
+    <Ellipse Canvas.Left="126" Canvas.Top="9" Width="130" Height="130" Fill="#FFDC88"/>
+    <Path Fill="#C55D39" Data="M0 75L68 62 77 19 103 20 109 52 151 80 218 75 267 55 283 35 324 32 333 52 390 54V132H0Z"/>
+    <Path Fill="#702F32" Data="M0 63L42 60 47 28 59 28 68 68 111 80 177 84 264 75 333 60 361 16 390 14V132H0Z"/>
+    <Path Fill="#281827" Data="M0 95L179 84 53 132H0Z M209 84L390 90V132H365Z M185 84H202L348 132H69Z"/>
+    <Path Stroke="#FFD685" StrokeThickness="3" Data="M193 86V89 M193 93V98 M193 106V118 M193 127V132"/>
+    <Path Stroke="#E39456" Data="M67 129L172 88 M218 88L353 129 M7 97L107 90"/>
+    <Path Fill="#19161A" Data="M0 115L35 107 50 108 90 105 0 132Z M342 108L390 101V132Z"/>
+    <Path Stroke="#281827" StrokeThickness="4" Data="M275 105V32 M260 40H290 M232 92V62 M224 66H240 M333 127V1 M317 10H349"/>
+    <Path Stroke="#281827" Data="M224 66Q243 73 260 40Q288 75 317 10 M240 66Q260 68 290 40Q316 70 349 10"/>
+   </Canvas></DataTemplate>
+  <Style TargetType="RadioButton" x:Key="SceneChoice">
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Foreground" Value="White"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="RadioButton">
+      <Border Name="Frame" CornerRadius="13" BorderThickness="2" Padding="4" BorderBrush="{DynamicResource Line}" Background="{DynamicResource Panel}">
+       <Grid>
+        <Grid.RowDefinitions><RowDefinition Height="86"/><RowDefinition Height="38"/></Grid.RowDefinitions>
+        <Border CornerRadius="8" Background="{TemplateBinding Background}">
+         <Viewbox Stretch="Uniform" VerticalAlignment="Bottom">
+          <ContentControl Content="scene" ContentTemplate="{Binding Tag,RelativeSource={RelativeSource TemplatedParent}}"/>
+         </Viewbox>
+        </Border>
+        <DockPanel Grid.Row="1" Margin="9,3,9,0">
+         <Border DockPanel.Dock="Right" Width="18" Height="18" Name="Dot" BorderThickness="1" CornerRadius="9" BorderBrush="{DynamicResource Muted}">
+          <Path Name="Tick" Visibility="Hidden" HorizontalAlignment="Center" VerticalAlignment="Center" Stroke="#10161D" StrokeThickness="2" StrokeLineJoin="Round" Data="M0 4 L3 7 10 0"/>
+         </Border>
+         <ContentPresenter VerticalAlignment="Center" TextElement.FontWeight="Medium"/>
+        </DockPanel>
+       </Grid>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Frame" Property="Background" Value="{DynamicResource Hover}"/><Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource Muted}"/></Trigger>
+       <Trigger Property="IsChecked" Value="True">
+        <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+        <Setter TargetName="Frame" Property="Background" Value="{DynamicResource SelectedRow}"/>
+        <Setter TargetName="Dot" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+        <Setter TargetName="Dot" Property="Background" Value="{DynamicResource Accent}"/>
+        <Setter TargetName="Tick" Property="Visibility" Value="Visible"/>
+       </Trigger>
+       <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Dot" Property="BorderBrush" Value="White"/></Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+  <Style TargetType="CheckBox">
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="CheckBox">
+      <Border Name="Area" CornerRadius="10" Background="{DynamicResource Panel}" Padding="16">
+       <DockPanel>
+        <Border Name="Box" BorderThickness="1.5" BorderBrush="{DynamicResource Muted}" Width="22" Height="22" CornerRadius="6" Background="{DynamicResource Base}" Margin="0,0,14,0">
+         <Path Name="Check" Visibility="Collapsed" Stroke="#0D1720" StrokeThickness="2.4" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center" Data="M0 5 L4 9 12 0"/>
+        </Border>
+        <ContentPresenter VerticalAlignment="Center"/>
+       </DockPanel>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Area" Property="Background" Value="{DynamicResource Hover}"/><Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
+       <Trigger Property="IsChecked" Value="True">
+        <Setter TargetName="Box" Property="Background" Value="{DynamicResource Accent}"/>
+        <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+        <Setter TargetName="Check" Property="Visibility" Value="Visible"/>
+       </Trigger>
+       <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="White"/></Trigger>
+       <Trigger Property="IsPressed" Value="True"><Setter TargetName="Box" Property="Opacity" Value=".72"/></Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+ </Window.Resources>
+ <Grid Name="HubRoot">
+ <Grid Name="HubBody">
+  <Grid.RowDefinitions><RowDefinition Height="132"/><RowDefinition Height="68"/><RowDefinition/><RowDefinition Height="104"/></Grid.RowDefinitions>
+  <Grid Background="#2A2C2D"><Grid Name="Banner" ClipToBounds="True" Margin="24" >
+   <Grid.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,.4">
+    <GradientStop Color="#19132C" Offset="0"/><GradientStop Color="#382058" Offset=".52"/><GradientStop Color="#B64177" Offset="1"/>
+   </LinearGradientBrush></Grid.Background></Grid>
+      <Border Margin="16,12" Background="#090A0A" BorderBrush="#595A56" BorderThickness="0,0,0,1" CornerRadius="10">
+    <Grid Margin="6" ClipToBounds="True">
+     <Grid.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#111416"/><GradientStop Color="#1E2121" Offset=".55"/><GradientStop Color="#101313" Offset="1"/></LinearGradientBrush></Grid.Background>
+     <Grid Width="344" HorizontalAlignment="Right" ClipToBounds="True" Background="{Binding Background, ElementName=Banner}"><ContentControl Name="Palms" VerticalAlignment="Top" Margin="0,-12,0,0" HorizontalAlignment="Right" Content="scene" ContentTemplate="{StaticResource PalmsArt}"/>
+   <ContentControl Name="Coast" VerticalAlignment="Top" Margin="0,-12,0,0" HorizontalAlignment="Right" Content="scene" ContentTemplate="{StaticResource CoastArt}"/>
+   <ContentControl Name="Road" VerticalAlignment="Top" Margin="0,-12,0,0" HorizontalAlignment="Right" Content="scene" ContentTemplate="{StaticResource RoadArt}"/>
+</Grid>
+     <Border HorizontalAlignment="Left" Width="420">
+      <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#141716" Offset=".75"/><GradientStop Color="#00141716" Offset="1"/></LinearGradientBrush></Border.Background>
+      <StackPanel Name="Radio" Margin="16,0" VerticalAlignment="Center" Background="Transparent">
+       <StackPanel Orientation="Horizontal"><Path x:Name="Mark" Fill="{DynamicResource Accent}" Stretch="Uniform" Width="56" Height="40" Data="M0 0 H17 L23 42 46 0 H64 L30 58 H12 Z M69 0 H85 L72 58 H56 Z"/>
+        <TextBlock Name="Station" FontSize="28" FontWeight="Medium" VerticalAlignment="Center" Margin="12,0" MaxWidth="216" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Accent}"/>
+        <TextBlock Name="Channel" FontFamily="Cascadia Mono" FontSize="18" VerticalAlignment="Center" Foreground="#A7AEA9"/>
+       </StackPanel>
+       <Grid Name="Dial" Focusable="True" FocusVisualStyle="{x:Null}" Height="36" Width="312" Margin="0,4,0,0" HorizontalAlignment="Left" Background="Transparent" Cursor="Hand" ToolTip="Нажми или перетащи, чтобы выбрать сборку">
+        <UniformGrid Name="MinorTicks" Rows="1" Height="5" IsHitTestVisible="False"/>
+        <UniformGrid Name="Ticks" Rows="1" IsHitTestVisible="False"/>
+        <Grid Width="12" Height="28" HorizontalAlignment="Left" Name="Tune" IsHitTestVisible="False">
+         <Grid.RenderTransform><TranslateTransform x:Name="Needle"/></Grid.RenderTransform>
+         <Border Width="2" Margin="0,2,0,4" Background="{DynamicResource Accent}"/>
+         <Border Width="12" Height="5" CornerRadius="2" VerticalAlignment="Bottom" Background="{DynamicResource Accent}"/>
+        </Grid>
+       </Grid>      </StackPanel>
+     </Border>
+    </Grid>
+   </Border>
+  </Grid>
+  <Grid Name="Library" Grid.Row="1" Grid.RowSpan="3"><Grid.RowDefinitions><RowDefinition Height="68"/><RowDefinition/><RowDefinition Height="104"/></Grid.RowDefinitions>
+  <Grid Grid.Row="0" Margin="24,0">
+   <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+    <TextBlock Text="Сборки" FontWeight="Medium" FontSize="22"/>
+    <TextBlock Name="CountLabel" Margin="12,0" VerticalAlignment="Center" Foreground="{DynamicResource Muted}"/>
+   </StackPanel>
+   <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"><Button Name="Refresh" Margin="0,0,8,0" VerticalAlignment="Center" Content="Проверить обновления" />
+   <Button Name="AddBuild" MinWidth="168" Margin="0,0,8,0" Content="Добавить сборку"/><Button Name="Options" Content="&#xE713;" FontFamily="Segoe MDL2 Assets" Width="40" Height="40" Padding="0" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="Настройки" AutomationProperties.Name="Настройки"/>
+   </StackPanel>
+  </Grid>
+  <Border Grid.Row="1" Margin="24,0" Background="#101315" BorderBrush="#373B3D" BorderThickness="1" CornerRadius="16">
+   <Border Padding="0,9">
+    <ListBox Name="Builds" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.CanContentScroll="False" AutomationProperties.Name="Сборки">
+     <ListBox.Template>
+      <ControlTemplate TargetType="ListBox">
+       <ScrollViewer Focusable="False" CanContentScroll="False" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <ScrollViewer.Template>
+         <ControlTemplate TargetType="ScrollViewer">
+          <Grid>
+           <Grid.ColumnDefinitions><ColumnDefinition Width="11"/><ColumnDefinition/><ColumnDefinition Width="11"/></Grid.ColumnDefinitions>
+           <ScrollContentPresenter Grid.Column="1" Name="PART_ScrollContentPresenter" Content="{TemplateBinding Content}" CanContentScroll="False"/>
+           <ScrollBar Name="PART_VerticalScrollBar" Grid.Column="2" Orientation="Vertical" Width="11"
+            Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}" Maximum="{TemplateBinding ScrollableHeight}"
+            ViewportSize="{TemplateBinding ViewportHeight}" Value="{Binding VerticalOffset, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}">
+            
+           </ScrollBar>
+          </Grid>
+         </ControlTemplate>
+        </ScrollViewer.Template>
+        <ItemsPresenter/>
+       </ScrollViewer>
+      </ControlTemplate>
+     </ListBox.Template>
+     <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
+       <Border Name="Bed" Margin="0,2" SnapsToDevicePixels="True">
+        <Border Name="Row" Background="{StaticResource KeyFace}" BorderThickness="1" BorderBrush="#45494C" CornerRadius="6">
+         <Grid>
+          <Grid.RowDefinitions><RowDefinition Height="44"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="20"/><ColumnDefinition Width="40"/><ColumnDefinition/><ColumnDefinition Width="184"/><ColumnDefinition Width="160"/></Grid.ColumnDefinitions>
+          <Border Name="Tick" Height="6" Width="6" CornerRadius="3" HorizontalAlignment="Center" Background="{DynamicResource Accent}" Visibility="Hidden"/>
+          <Image Grid.Column="1" Source="{Binding Icon}" Width="24" Height="24" HorizontalAlignment="Left" RenderOptions.BitmapScalingMode="HighQuality"/>
+          <TextBlock Grid.Column="2" Text="{Binding Name}" ToolTip="{Binding Target}" FontWeight="Medium" Foreground="#F6F5EE" FontSize="17" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+          <TextBlock Grid.Column="3" Text="{Binding Variant}" Foreground="#BBC1C4" VerticalAlignment="Center" FontSize="14" TextTrimming="CharacterEllipsis"/>
+          <Border Name="Display" Background="#111514" BorderBrush="#4B4C4D" BorderThickness="0,0,0,1" Grid.Column="4" Margin="0,8,16,8" Padding="8,0" CornerRadius="4">
+           <TextBlock Text="{Binding Status}" Foreground="{Binding Tone}" FontFamily="Cascadia Mono" FontSize="13" VerticalAlignment="Center" TextAlignment="Right" ToolTip="{Binding Detail}" TextTrimming="CharacterEllipsis"/>
+          </Border>
+          <hub:DescriptionReveal Name="Reveal" Grid.Column="2" Grid.ColumnSpan="3" Grid.Row="1"><TextBlock Name="Description" Text="{Binding Description}" TextWrapping="Wrap" Foreground="#D0D6D8" FontSize="14" LineHeight="20" Margin="0,0,16,12"/></hub:DescriptionReveal>
+         </Grid>
+        </Border>
+       </Border>
+       <ControlTemplate.Triggers>
+        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="Background" Value="#343A3D"/></Trigger>
+        <Trigger Property="IsSelected" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource SelectedRow}"/><Setter TargetName="Tick" Property="Visibility" Value="Visible"/></Trigger>
+        
+        <MultiDataTrigger>
+         <MultiDataTrigger.Conditions>
+          <Condition Binding="{Binding IsSelected,RelativeSource={RelativeSource Self}}" Value="True"/>
+          <Condition Binding="{Binding IsTuning,RelativeSource={RelativeSource AncestorType=Window}}" Value="False"/>
+         </MultiDataTrigger.Conditions>
+         <Setter TargetName="Reveal" Property="Expanded" Value="True"/>
+        </MultiDataTrigger>
+        <Trigger Property="IsSelected" Value="True"><Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
+       </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+     </Style></ListBox.ItemContainerStyle>
+    </ListBox>
+   </Border>
+  </Border>
+  <TextBlock Grid.Row="1" Name="Empty" Text="Добавь первую сборку" Foreground="{DynamicResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+  <Grid Grid.Row="2" Margin="24,0,24,0">
+   <TextBlock Name="Info" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Muted}" VerticalAlignment="Top" Margin="0,8" FontSize="14"/>
+   <Grid Margin="0,24,0,0">
+   <Button Name="News" Content="Что нового" Height="44" HorizontalAlignment="Right" Margin="0,0,284,0"/>
+   <Button Name="UpdateBuild" ToolTipService.ShowOnDisabled="True" Content="Обновить" HorizontalAlignment="Right" Margin="0,0,164,0" VerticalAlignment="Center" Height="44"/>
+   <Button Name="RemoveBuild" HorizontalAlignment="Left" VerticalAlignment="Center" Background="{DynamicResource Panel}" Foreground="{DynamicResource Muted}" Height="44" Content="Убрать из списка" ToolTip="Убрать ярлык из хаба"/>
+   <Button Name="Launch" HorizontalAlignment="Right" VerticalAlignment="Center" Background="{DynamicResource Sunset}" Foreground="{DynamicResource Ink}" Width="154" Height="44" Content="Запустить" IsDefault="True"/></Grid>
+  </Grid>
+  </Grid>
+  <Border Name="SettingsPane" Grid.Row="1" Grid.RowSpan="3" Background="{Binding Background, ElementName=HubWindow}" Visibility="Collapsed" Padding="26,16" KeyboardNavigation.TabNavigation="Cycle">
+   <DockPanel>
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,6">
+     <Button Name="CancelSettings" Content="Отмена" Margin="0,0,12,0"/>
+     <Button Name="SaveSettings" Content="Сохранить" Background="{DynamicResource Sunset}" Foreground="{DynamicResource Ink}"/>
+    </StackPanel>
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+     <StackPanel>
+      <TextBlock Text="Настройки" FontSize="24" FontWeight="Medium"/>
+      <TextBlock Text="Тема оформления" Margin="0,20,0,12" Foreground="{DynamicResource Muted}"/>
+      <UniformGrid Columns="3">
+       <RadioButton Name="Theme0" Style="{StaticResource SceneChoice}" Tag="{StaticResource PalmsArt}" Content="Пальмы" Margin="0,0,8,0">
+        <RadioButton.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,.6"><GradientStop Color="#382058"/><GradientStop Color="#B64177" Offset="1"/></LinearGradientBrush></RadioButton.Background>
+       </RadioButton>
+       <RadioButton Name="Theme1" Style="{StaticResource SceneChoice}" Tag="{StaticResource CoastArt}" Content="Ночной берег" Margin="4,0">
+        <RadioButton.Background><LinearGradientBrush StartPoint="0,0" EndPoint=".4,1"><GradientStop Color="#10284E"/><GradientStop Color="#276690" Offset="1"/></LinearGradientBrush></RadioButton.Background>
+       </RadioButton>
+       <RadioButton Name="Theme2" Style="{StaticResource SceneChoice}" Tag="{StaticResource RoadArt}" Content="Шоссе" Margin="8,0,0,0">
+        <RadioButton.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#813847"/><GradientStop Color="#EF914C" Offset="1"/></LinearGradientBrush></RadioButton.Background>
+       </RadioButton>
+      </UniformGrid>
+      <DockPanel Margin="0,20,0,0">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+         <Button Name="ShortIntro" Content="3 секунды" MinWidth="112" Margin="0,0,8,0"/>
+         <Button Name="LongIntro" Content="5 секунд" MinWidth="112"/>
+        </StackPanel>
+        <StackPanel VerticalAlignment="Center">
+         <TextBlock Text="Длительность заставки" FontSize="16"/>
+         <TextBlock Text="Нажми для просмотра со звуком" FontSize="14" Foreground="{DynamicResource Muted}"/>
+        </StackPanel>
+       </DockPanel>
+       <CheckBox Name="AutoStart" Foreground="White" VerticalContentAlignment="Center" Margin="0,24,0,8" Content="Открывать GTA VI Hub при входе в Windows"/>
+      <CheckBox Name="SkipIntro" Foreground="White" VerticalContentAlignment="Center" Content="Пропускать заставку хаба и звук запуска"/>
+     </StackPanel>
+    </ScrollViewer>
+   </DockPanel>
+  </Border>
+  <Border Name="NotesPane" Grid.RowSpan="4" Visibility="Collapsed" Background="{DynamicResource Base}" Padding="24" KeyboardNavigation.TabNavigation="Cycle">
+   <DockPanel>
+    <TextBlock DockPanel.Dock="Top" Name="NotesTitle" FontSize="22" FontWeight="Medium" Margin="0,0,0,16"/>
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,16">
+     <Button Name="Russian" Content="По-русски" Margin="0,0,12,0"/>
+     <Button Name="Original" Content="Оригинал" Margin="0,0,12,0"/>
+     <Button Name="Translate" Content="Перевести" ToolTip="Перевод публичных заметок через Google, при сбое — MyMemory"/>
+    </StackPanel>
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+     <Button Name="Back" Content="Закрыть"/>
+     <Button Name="ConfirmUpdate" Content="Установить обновление" Margin="12,0,0,0" Background="{DynamicResource Sunset}" Foreground="{DynamicResource Ink}"/>
+    </StackPanel>
+    <TextBox Name="NotesText" Background="{DynamicResource Panel}" Padding="16" BorderThickness="0" Foreground="{DynamicResource TextColor}" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" FontSize="16" FontFamily="Bahnschrift, Segoe UI" TextBlock.LineHeight="25"/>
+   </DockPanel>
+  </Border>
+  <Grid x:Name="Intro" Grid.RowSpan="4" Background="#101315" Visibility="Collapsed" ClipToBounds="True">
+   <hub:Scenery x:Name="Landscape"/>
+   <Grid Height="144" VerticalAlignment="Center" Margin="0,0,0,148">
+    <Path Name="BootMark" Data="{Binding Data, ElementName=Mark}" Stretch="Uniform" Width="140" Height="96" VerticalAlignment="Top" Fill="{DynamicResource Accent}" Opacity="0">
+     <Path.RenderTransform><TranslateTransform x:Name="MarkShift"/></Path.RenderTransform>
+    </Path>
+    <TextBlock Name="Caption" Text="GTA VI Hub" FontSize="20" FontWeight="Medium" Foreground="#F6F5EE" HorizontalAlignment="Center" VerticalAlignment="Bottom" Opacity="0"/>
+   </Grid>
+  </Grid>
+ </Grid>
+ <Grid Name="DialogLayer" Visibility="Collapsed" Background="#A6000000" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Cycle">
+   <Border Width="456" Margin="24" VerticalAlignment="Center" CornerRadius="14" BorderBrush="#41474B" BorderThickness="1" Background="{DynamicResource Panel}" AutomationProperties.LabeledBy="{Binding ElementName=DialogHeading}">
+    <Grid Margin="24">
+     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+     <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+      <Grid Width="12" Height="24" Margin="0,0,12,0">
+       <Border Width="2" Margin="0,0,0,4" Background="{DynamicResource Accent}"/>
+       <Border Height="4" VerticalAlignment="Bottom" CornerRadius="2" Background="{DynamicResource Accent}"/>
+      </Grid>
+      <TextBlock Name="DialogHeading" FontSize="22" FontWeight="Medium" VerticalAlignment="Center"/>
+     </StackPanel>
+     <ScrollViewer Grid.Row="1" Name="DialogScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+      <StackPanel>
+       <Border Name="DialogDisplay" Background="#111514" CornerRadius="6" Padding="12" Margin="0,0,0,16" BorderBrush="#42494A" BorderThickness="0,0,0,1">
+        <DockPanel>
+         <Image Name="DialogLogo" Width="24" Height="24" Margin="0,0,12,0" VerticalAlignment="Center"/>
+         <TextBlock Name="DialogSubject" Foreground="{DynamicResource Accent}" FontWeight="Medium" FontSize="17" VerticalAlignment="Center" TextWrapping="Wrap"/>
+        </DockPanel>
+       </Border>
+       <TextBlock Name="DialogMessage" TextWrapping="Wrap" Foreground="{DynamicResource TextColor}" FontSize="16" LineHeight="24"/>
+      </StackPanel>
+     </ScrollViewer>
+     <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,0,0">
+      <Button Name="DialogCancel" Content="Отмена" MinWidth="100" Margin="0,0,8,0"/>
+      <Button Name="DialogAccept" MinWidth="112" Background="{DynamicResource Accent}" Foreground="{DynamicResource Ink}"/>
+     </StackPanel>
+    </Grid>
+   </Border>
+  </Grid>
+ </Grid>
+</Window>
+
+
+
+
+

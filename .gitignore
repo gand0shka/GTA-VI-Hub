@@ -1,0 +1,12 @@
+bin/
+obj/
+.cli/
+.vs/
+*.user
+*.lnk
+*.version
+hub-settings.json
+translations/
+Removed/
+check.txt
+*.log
