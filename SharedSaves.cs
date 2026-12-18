@@ -12,7 +12,7 @@ using System.Windows.Controls;
 
 namespace Launch;
 
-internal static class SharedSaves
+internal static partial class SharedSaves
 {
     internal static readonly string Root=Path.Combine(Port.Root,"Shared-GTA6-Saves");
     internal static readonly string[] Parts=["saves","storage"];
@@ -34,7 +34,7 @@ internal static class SharedSaves
     });
     static void Plain(string path)
     {
-        if(Link(path)||File.Exists(path))throw new IOException("Проверь нестандартный путь: "+path);
+        if(Link(path)||File.Exists(path))throw new IOException(L.T("Проверь нестандартный путь: ","Check this path: ")+path);
     }
     static IEnumerable<string> Files(string dir)
     {
@@ -42,7 +42,7 @@ internal static class SharedSaves
         if(!Directory.Exists(dir))yield break;
         foreach(var path in Directory.EnumerateFileSystemEntries(dir)){
             var attr=File.GetAttributes(path);
-            if(attr.HasFlag(FileAttributes.ReparsePoint))throw new IOException("Вложенная ссылка: "+path);
+            if(attr.HasFlag(FileAttributes.ReparsePoint))throw new IOException(L.T("Вложенная ссылка: ","Nested link: ")+path);
             if(attr.HasFlag(FileAttributes.Directory)){
                 foreach(var file in Files(path))yield return file;
             }else yield return path;
@@ -65,14 +65,14 @@ internal static class SharedSaves
                 var copy=Path.Combine(dest,part,Path.GetRelativePath(from,file));
                 Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
                 File.Copy(file,copy);
-                if(Hash(copy)!=Hash(file))throw new IOException("Не удалось сверить копию: "+file);
+                if(Hash(copy)!=Hash(file))throw new IOException(L.T("Не удалось сверить копию: ","Could not verify copy: ")+file);
             }
         }
     }
-    static void Idle()
+    internal static void Idle()
     {
         foreach(var name in new[]{"darner","MiniXS","victory","Foxhound","vodka","vodka-launcher","larp","larp-znver5","larp-launcher","game_scarlett_master"})
-            if(Process.GetProcessesByName(name).Length!=0)throw new IOException("Сначала закрой "+name+" и игру.");
+            if(Process.GetProcessesByName(name).Length!=0)throw new IOException(L.T("Сначала закрой ","Close ")+name+L.T(" и игру."," and the game first."));
     }
     static void Junction(string path,string target)
     {
@@ -87,7 +87,7 @@ internal static class SharedSaves
         using var job=Process.Start(info)!;
         var error=job.StandardError.ReadToEnd();
         job.WaitForExit();
-        if(job.ExitCode!=0)throw new IOException("Не удалось подключить "+path+" "+error);
+        if(job.ExitCode!=0)throw new IOException(L.T("Не удалось подключить ","Could not link ")+path+" "+error);
     }
     internal static string Physical(string dir)
     {
@@ -117,19 +117,19 @@ internal static class SharedSaves
     {
         Idle();
         Plain(Root);
-        if(!Connected(dir))throw new IOException("Подключение изменилось. Проверь пути.");
-        if(restore!=null && Previous(dir)!=restore)throw new IOException("Прежний профиль недоступен.");
+        if(!Connected(dir))throw new IOException(L.T("Подключение изменилось. Проверь пути.","Link changed. Check the paths."));
+        if(restore!=null && Previous(dir)!=restore)throw new IOException(L.T("Прежний профиль недоступен.","Previous profile unavailable."));
         string id=DateTime.Now.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N")[..8];
         var backups=Path.Combine(Port.Root,"Save Backups");
         Plain(backups);
         var backup=Path.Combine(backups,id);
         Snapshot(Root,backup);
         var stage=Path.Combine(dir,".detach-"+id);
-        if(Path.Exists(stage))throw new IOException("Временная папка занята.");
+        if(Path.Exists(stage))throw new IOException(L.T("Временная папка занята.","Temporary folder in use."));
         Snapshot(restore==null?backup:dir,stage,restore==null?"":".before-"+restore);
-        if(Slots(stage)==0)throw new IOException("Нет сохранений для переноса.");
+        if(Slots(stage)==0)throw new IOException(L.T("Нет сохранений для переноса.","No saves to transfer."));
         Idle();
-        if(!Connected(dir))throw new IOException("Подключение изменилось.");
+        if(!Connected(dir))throw new IOException(L.T("Подключение изменилось.","Link changed."));
         var undo=new Stack<Action>();
         try {
             foreach(var part in Parts){
@@ -154,8 +154,8 @@ internal static class SharedSaves
         Idle();
         Plain(Root);
         var source=create?dir!:Root;
-        if(create && Path.Exists(Root))throw new IOException("Общая папка уже существует.");
-        if(Slots(source)==0)throw new IOException("Не найдены слоты игры.");
+        if(create && Path.Exists(Root))throw new IOException(L.T("Общая папка уже существует.","Shared folder already exists."));
+        if(Slots(source)==0)throw new IOException(L.T("Не найдены слоты игры.","No save slots found."));
         string id=DateTime.Now.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N")[..8];
         var backups=Path.Combine(Port.Root,"Save Backups");
         Plain(backups);
@@ -183,7 +183,7 @@ internal static class SharedSaves
                 Junction(live,Path.Combine(Root,part));
                 undo.Push(()=>{if(Link(live))Directory.Delete(live);});
             }
-            if(!Connected(dir))throw new IOException("Пути сохранений не совпадают.");
+            if(!Connected(dir))throw new IOException(L.T("Пути сохранений не совпадают.","Save paths do not match."));
             var marker=Path.Combine(dir,Marker);
             var temp=marker+"-"+id;
             File.WriteAllText(temp,id);
@@ -206,8 +206,8 @@ public partial class Main
             bool shared=Directory.Exists(SharedSaves.Root);
             int slots=SharedSaves.Slots(SharedSaves.Root);
             BackupSaves.IsEnabled=slots>0;
-            SaveHint.Text=shared?$"Слотов в общей папке: {slots}. Играй только в одной сборке за раз.":
-                "Выбери сборку с нужным прогрессом, затем подключи остальные.";
+            SaveHint.Text=shared?(L.En?$"Shared slots: {slots}. Only play one build at a time.":$"Слотов в общей папке: {slots}. Играй только в одной сборке за раз."):
+                L.T("Выбери сборку с нужным прогрессом, затем подключи остальные.","Choose the build with your progress, then link the others.");
             foreach(var p in Port.All.Where(p=>File.Exists(p.Exe))){
                 var dir=SharedSaves.Folder(p);
                 var row=new DockPanel {Margin=new Thickness(0,6,0,0),ToolTip=dir};
@@ -220,12 +220,12 @@ public partial class Main
                 try {
                     bool linked=SharedSaves.Connected(dir);
                     int local=linked?0:SharedSaves.Slots(dir);
-                    button.Content=linked?"Отключить":shared?"Подключить":"Сделать общей";
+                    button.Content=linked?L.T("Отключить","Unlink"):shared?L.T("Подключить","Link"):L.T("Сделать общей","Use as shared");
                     button.IsEnabled=linked || (shared?slots>0:local>0);
-                    if(linked){text.Text+="  ·  общие";text.SetResourceReference(TextBlock.ForegroundProperty,"Accent");}
-                    else text.Text+=local==0?"  ·  нет слотов":$"  ·  своих слотов: {local}";
+                    if(linked){text.Text+=L.T("  ·  общие","  ·  shared");text.SetResourceReference(TextBlock.ForegroundProperty,"Accent");}
+                    else text.Text+=local==0?L.T("  ·  нет слотов","  ·  no slots"):(L.En?$"  ·  local slots: {local}":$"  ·  своих слотов: {local}");
                     button.Click+=async (_,_)=>await SaveAction(p,linked);
-                }catch(Exception e){button.IsEnabled=false;button.Content="Проверить путь";row.ToolTip=e.Message;}
+                }catch(Exception e){button.IsEnabled=false;button.Content=L.T("Проверить путь","Check path");row.ToolTip=e.Message;}
             }
         }catch(Exception e){SaveHint.Text=e.Message;}
     }
@@ -242,29 +242,29 @@ public partial class Main
                 var alias=Port.All.FirstOrDefault(p=>p!=port && File.Exists(p.Exe) &&
                     string.Equals(physical,SharedSaves.Physical(SharedSaves.Folder(p)),StringComparison.OrdinalIgnoreCase));
                 if(alias!=null){
-                    await Prompt("Общая папка данных",port.Name+" и "+alias.Name+" используют одну папку данных. Отдельное отключение затронет обе сборки. Сначала раздели их папки данных.");
+                    await Prompt(L.T("Общая папка данных","Shared data folder"),port.Name+L.T(" и "," and ")+alias.Name+L.T(" используют одну папку данных. Отдельное отключение затронет обе сборки. Сначала раздели их папки данных."," use the same data folder. Unlinking affects both builds. Separate their data folders first."));
                     return;
                 }
                 var previous=SharedSaves.Previous(path);
-                string details="По умолчанию сборка получит отдельную копию текущего прогресса. Остальные сборки продолжат играть с общими сохранениями.";
-                details+=previous==null?"\n\nПрежних слотов не найдено.":"\n\nПоставь галочку, чтобы вместо текущих слотов вернуть прежние от "+previous[6..8]+"."+previous[4..6]+"."+previous[..4]+".";
-                if(!await Prompt("Отключить "+port.Name+"?",details,"Отключить",restore:previous!=null))return;
+                string details=L.T("По умолчанию сборка получит отдельную копию текущего прогресса. Остальные сборки продолжат играть с общими сохранениями.","By default this build gets a separate copy of the current progress. Other builds keep using shared saves.");
+                details+=previous==null?L.T("\n\nПрежних слотов не найдено.","\n\nNo previous slots found."):L.T("\n\nПоставь галочку, чтобы вместо текущих слотов вернуть прежние от ","\n\nCheck the box to restore previous slots from ")+previous[6..8]+"."+previous[4..6]+"."+previous[..4]+".";
+                if(!await Prompt(L.T("Отключить ","Unlink ")+port.Name+"?",details,L.T("Отключить","Unlink"),restore:previous!=null))return;
                 if(RestoreLocal.IsChecked==true)restore=previous;
-            }catch(Exception e){await Prompt("Ошибка проверки",e.Message);return;}
+            }catch(Exception e){await Prompt(L.T("Ошибка проверки","Check failed"),e.Message);return;}
         }
-        if(!detach && port!=null && !await Prompt(create?"Создать общие сохранения?":"Подключить "+port.Name+"?",
-            (create?"За основу будет взят прогресс "+port.Name+".":"Прогресс этой сборки заменится общим. Слоты не объединяются.")+
-            "\n\n"+path+"\n\nСтарые файлы сохранятся отдельно. После подключения изменения и удаления видны всем подключённым сборкам. Закрой игру и лаунчеры.","Продолжить"))return;
+        if(!detach && port!=null && !await Prompt(create?L.T("Создать общие сохранения?","Create shared saves?"):L.T("Подключить ","Link ")+port.Name+"?",
+            (create?L.T("За основу будет взят прогресс ","Use progress from ")+port.Name+".":L.T("Прогресс этой сборки заменится общим. Слоты не объединяются.","Shared progress will replace this build's progress. Slots will not merge."))+
+            "\n\n"+path+L.T("\n\nСтарые файлы сохранятся отдельно. После подключения изменения и удаления видны всем подключённым сборкам. Закрой игру и лаунчеры.","\n\nOld files will be saved separately. Changes and deletions affect all linked builds. Close the game and launchers."),L.T("Продолжить","Continue")))return;
         installing=true;
         State();
         SettingsPane.IsEnabled=false;
-        SaveHint.Text="Проверяю файлы и создаю копию…";
+        SaveHint.Text=L.T("Проверяю файлы и создаю копию…","Checking files and creating backup…");
         string title,message;
         try {
             string backup=await Task.Run(()=>detach?SharedSaves.Disconnect(path!,restore):SharedSaves.Sync(path,create));
-            title=detach?"Сохранения отключены":port==null?"Копия создана":"Сохранения подключены";
-            message="Резервная копия проверена.\n"+backup;
-        }catch(Exception e){title="Операция не завершена";message=e.GetBaseException().Message;}
+            title=detach?L.T("Сохранения отключены","Saves unlinked"):port==null?L.T("Копия создана","Backup created"):L.T("Сохранения подключены","Saves linked");
+            message=L.T("Резервная копия проверена.\n","Backup verified.\n")+backup;
+        }catch(Exception e){title=L.T("Операция не завершена","Operation incomplete");message=e.GetBaseException().Message;}
         finally {
             SettingsPane.IsEnabled=true;
             installing=false;

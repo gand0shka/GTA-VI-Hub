@@ -15,7 +15,7 @@ using System.IO.Compression;
 namespace Launch;
 
 record Release(Version Version, Uri Url, string Hash, long Size, string Notes = "", string Tag = "");
-record Port(string Name, string Relative, string Repo, string Asset, string Original, string Fingerprint)
+partial record Port(string Name, string Relative, string Repo, string Asset, string Original, string Fingerprint)
 {
     internal static readonly string Folder = Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory);
     internal static readonly string Root = Directory.GetParent(Folder)!.FullName;
@@ -44,11 +44,11 @@ record Port(string Name, string Relative, string Repo, string Asset, string Orig
     internal void ValidateDestination()
     {
         if(Name=="Darner") {
-            if(!ValidGame(Game))throw new IOException("Выбери папку игры в настройках.");
+            if(!ValidGame(Game))throw new IOException(L.T("Выбери папку игры в настройках.","Select the game folder in Settings."));
         } else if(Game!=null) {
             var rel=Path.GetRelativePath(Game,DirectoryPath);
             if(!Path.IsPathRooted(rel) && rel!=".." && !rel.StartsWith(@"..\"))
-                throw new IOException("Перенеси папку хаба за пределы папки игры.");
+                throw new IOException(L.T("Перенеси папку хаба за пределы папки игры.","Move the hub outside the game folder."));
         }
     }
     public string DirectoryPath => Path.GetDirectoryName(Exe)!;
@@ -112,7 +112,7 @@ record Port(string Name, string Relative, string Repo, string Asset, string Orig
         string tag=final.Segments.Last();
         if(!final.AbsoluteUri.Equals(root+"/tag/"+tag,StringComparison.OrdinalIgnoreCase) ||
            !Regex.IsMatch(tag,@"^v?\d+(\.\d+){1,3}$") || !Version.TryParse(tag.TrimStart('v'),out var version))
-            throw new InvalidDataException("Не удалось определить стабильный релиз GitHub.");
+            throw new InvalidDataException(L.T("Не удалось определить стабильный релиз GitHub.","No stable GitHub release found."));
         string html=await page.Content.ReadAsStringAsync(token);
         var body=Regex.Match(html,@"<div[^>]*class=""[^""]*markdown-body[^""]*""[^>]*>(.*?)</div>",RegexOptions.Singleline);
         string notes=System.Net.WebUtility.HtmlDecode(Regex.Replace(body.Groups[1].Value,"<[^>]+>"," ")).Trim();
@@ -123,13 +123,13 @@ record Port(string Name, string Relative, string Repo, string Asset, string Orig
         var assets=await Http.GetStringAsync(root+"/expanded_assets/"+tag,token);
         var row=assets.Split("</li>").SingleOrDefault(x=>x.Contains("href=\""+url.AbsolutePath+"\"",StringComparison.OrdinalIgnoreCase));
         var digest=Regex.Match(row??"",@">sha256:([a-fA-F0-9]{64})<");
-        if(!digest.Success)throw new InvalidDataException("GitHub не показал SHA-256 для "+name);
+        if(!digest.Success)throw new InvalidDataException(L.T("GitHub не показал SHA-256 для ","GitHub did not provide SHA-256 for ")+name);
         using var request=new HttpRequestMessage(HttpMethod.Head,url);
         using var response=await Http.SendAsync(request,token);
         response.EnsureSuccessStatusCode();
         var size=response.Content.Headers.ContentLength??0;
         if(size is <=0 or >1073741824 || response.RequestMessage?.RequestUri?.Scheme!="https")
-            throw new InvalidDataException("Не удалось проверить размер ZIP.");
+            throw new InvalidDataException(L.T("Не удалось проверить размер ZIP.","Could not verify ZIP size."));
         return new(version,url,digest.Groups[1].Value.ToUpperInvariant(),size,notes,tag);
     }
     async Task<Release> QueryRelease(Version? local)
@@ -141,11 +141,11 @@ record Port(string Name, string Relative, string Repo, string Asset, string Orig
         var root=doc.RootElement;
         var tag=root.GetProperty("tag_name").GetString()!;
         if(root.GetProperty("prerelease").GetBoolean() || root.GetProperty("draft").GetBoolean() ||
-           !Version.TryParse(tag.TrimStart('v','V'),out var version)) throw new InvalidDataException("Проверь канал релиза");
+           !Version.TryParse(tag.TrimStart('v','V'),out var version)) throw new InvalidDataException(L.T("Проверь канал релиза","Check release channel"));
         var filename=Name=="LMB"?$"larp-more-better-{tag}-universal.zip":Asset;
         var asset=root.GetProperty("assets").EnumerateArray().Single(x=>x.GetProperty("name").GetString()==filename);
         var url=new Uri(asset.GetProperty(Github?"url":"browser_download_url").GetString()!);
-        if(url.Scheme!="https" || url.Host!=(Github?"api.github.com":"git.gtahub.st")) throw new InvalidDataException("Адрес загрузки изменился");
+        if(url.Scheme!="https" || url.Host!=(Github?"api.github.com":"git.gtahub.st")) throw new InvalidDataException(L.T("Адрес загрузки изменился","Download URL changed"));
         var notes=root.GetProperty("body").GetString()??"";
         if(local!=null && version<=local) return new(version,url,"",0,notes,tag);
         string hash;
@@ -159,7 +159,7 @@ record Port(string Name, string Relative, string Repo, string Asset, string Orig
             if(hash=="" && Name=="Darner" && Regex.Matches(body,@"\b[0-9a-fA-F]{64}\b").Count==1)
                 hash=Regex.Match(body,@"\b[0-9a-fA-F]{64}\b").Value;
         }
-        if(!Regex.IsMatch(hash,"^[0-9a-fA-F]{64}$")) throw new InvalidDataException("Нет проверяемой SHA-256");
+        if(!Regex.IsMatch(hash,"^[0-9a-fA-F]{64}$")) throw new InvalidDataException(L.T("Нет проверяемой SHA-256","No verifiable SHA-256"));
         return new(version,url,hash.ToUpperInvariant(),asset.GetProperty("size").GetInt64(),notes,tag);
     }
     public Task Download(Release release,string path,IProgress<string> progress,System.Threading.CancellationToken cancel=default)
@@ -173,26 +173,26 @@ record Port(string Name, string Relative, string Repo, string Asset, string Orig
         timeout.CancelAfter(TimeSpan.FromMinutes(8));
         using var response=await Http.SendAsync(request,HttpCompletionOption.ResponseHeadersRead,timeout.Token);
         response.EnsureSuccessStatusCode();
-        if(response.RequestMessage?.RequestUri?.Scheme!="https" || release.Size is <=0 or > 1073741824) throw new InvalidDataException("Проверь размер и источник");
+        if(response.RequestMessage?.RequestUri?.Scheme!="https" || release.Size is <=0 or > 1073741824) throw new InvalidDataException(L.T("Проверь размер и источник","Check size and source"));
         await using var input=await response.Content.ReadAsStreamAsync(timeout.Token);
         await using var output=File.Create(path);
         using var hash=IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         byte[] buffer=new byte[131072];
         int last=-1, count;
         while((count=await input.ReadAsync(buffer,timeout.Token))!=0) {
-            if(output.Position+count>release.Size) throw new InvalidDataException("Превышен размер файла");
+            if(output.Position+count>release.Size) throw new InvalidDataException(L.T("Превышен размер файла","File size exceeded"));
             await output.WriteAsync(buffer.AsMemory(0,count),timeout.Token);
             hash.AppendData(buffer,0,count);
             int pct=(int)(output.Position*100/release.Size);
-            if(last!=pct) { progress.Report($"Загрузка {label} · {pct}%"); last=pct; }
+            if(last!=pct) { progress.Report((L.En?$"Downloading {label} · {pct}%":$"Загрузка {label} · {pct}%")); last=pct; }
         }
         if(output.Position!=release.Size || Convert.ToHexString(hash.GetHashAndReset())!=release.Hash)
-            throw new InvalidDataException("Ошибка проверки SHA-256");
+            throw new InvalidDataException(L.T("Ошибка проверки SHA-256","SHA-256 mismatch"));
     }
     public void InstallNew(string package, Release release, string stage)
     {
         if (Digest(package)!=release.Hash || new FileInfo(package).Length!=release.Size)
-            throw new InvalidDataException("Проверка загрузки не пройдена.");
+            throw new InvalidDataException(L.T("Проверка загрузки не пройдена.","Download verification failed."));
         var payload=Extract(package,stage,true).Payload;
         string temp=Path.Combine(stage,"stamp");
         File.WriteAllLines(temp,[release.Version.ToString(),Digest(Path.Combine(payload,Path.GetFileName(Exe)))]);
@@ -219,39 +219,39 @@ record Port(string Name, string Relative, string Repo, string Asset, string Orig
                 var key=entry.FullName.Replace('\\','/');
                 if(Name=="LMB") {
                     var prefix=key.IndexOf('/');
-                    if(prefix<0 || !Regex.IsMatch(key[..prefix],@"^larp-more-better-v[0-9.]+-universal$"))throw new InvalidDataException("Изменилась структура LMB");
+                    if(prefix<0 || !Regex.IsMatch(key[..prefix],@"^larp-more-better-v[0-9.]+-universal$"))throw new InvalidDataException(L.T("Изменилась структура LMB","LMB package layout changed"));
                     key=key[(prefix+1)..];
                     if(key.Length==0)continue;
-                    if(!first && key is "bindings.ini" or "options.ini" or "env.ini" or "game-dir.txt")continue;
-                    if(key.StartsWith("data/",StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Неожиданные данные LMB");
+                    if(!first && key is "bindings.ini" or "options.ini" or "controls.ini" or "env.ini" or "game-dir.txt")continue;
+                    if(key.StartsWith("data/",StringComparison.OrdinalIgnoreCase))throw new InvalidDataException(L.T("Неожиданные данные LMB","Unexpected LMB data"));
                 }
                 if(key.StartsWith("/") || key.Contains("//") || !Regex.IsMatch(key,@"^[\w. ()+\-/]+$") || key.Split('/').Any(s=>s==".."||s.TrimEnd(' ','.')!=s))
-                    throw new InvalidDataException("Недопустимый путь ZIP");
+                    throw new InvalidDataException(L.T("Недопустимый путь ZIP","Invalid ZIP path"));
                 if(entry.Name.Length==0) continue;
                 bool extra=first && (key is "LICENSE" or "THIRD_PARTY_NOTICES.md" or "README.txt" || key.StartsWith("licenses/") || key.StartsWith("scripts/") || key.StartsWith("linux/"));
                 if(!extra && Name=="Foxhound" && key is not ("Foxhound.exe" or "victory.exe")) continue;
                 if(!extra && Name=="Vodka" && key is not ("vodka.exe" or "vodka-launcher.exe" or "SDL3.dll" or "CHANGELOG.md" or "README.md") && !key.StartsWith("shader-replace/")) continue;
-                if((total+=entry.Length)>1500000000) throw new InvalidDataException("Слишком большой архив");
+                if((total+=entry.Length)>1500000000) throw new InvalidDataException(L.T("Слишком большой архив","Archive too large"));
                 var path=Path.Combine(payload,key);
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);
                 entry.ExtractToFile(path);
                 keys.Add(key);
             }
-            if(Name=="Vodka" && (!keys.Contains("vodka-launcher.exe") || !keys.Any(k=>k.StartsWith("shader-replace/")))) throw new InvalidDataException("Неполный комплект Vodka");
-            if(Name=="Foxhound" && !keys.Contains("victory.exe")) throw new InvalidDataException("Проверь структуру Foxhound");
+            if(Name=="Vodka" && (!keys.Contains("vodka-launcher.exe") || !keys.Any(k=>k.StartsWith("shader-replace/")))) throw new InvalidDataException(L.T("Неполный комплект Vodka","Incomplete Vodka package"));
+            if(Name=="Foxhound" && !keys.Contains("victory.exe")) throw new InvalidDataException(L.T("Проверь структуру Foxhound","Check Foxhound package"));
         } else {
             File.Copy(package,Path.Combine(payload,Asset));
             keys.Add(Asset);
         }
-        if(!keys.Contains(Path.GetFileName(Exe))) throw new InvalidDataException("Нет EXE");
+        if(!keys.Contains(Path.GetFileName(Exe))) throw new InvalidDataException(L.T("Нет EXE","Missing EXE"));
         if(Name=="Vodka") {
             keys.RemoveAll(x=>x.StartsWith("shader-replace/"));
             keys.Add("shader-replace");
         }
         if(Name=="LMB") {
-            if(!keys.Contains("bin/larp.exe"))throw new InvalidDataException("Не найден bin/larp.exe");
+            if(!keys.Contains("bin/larp.exe"))throw new InvalidDataException(L.T("Не найден bin/larp.exe","Missing bin/larp.exe"));
             keys.RemoveAll(x=>x.StartsWith("bin/"));
-            if(keys.Any(x=>x.Contains('/') || x.Equals("data",StringComparison.OrdinalIgnoreCase)))throw new InvalidDataException("Проверь структуру LMB");
+            if(keys.Any(x=>x.Contains('/') || x.Equals("data",StringComparison.OrdinalIgnoreCase)))throw new InvalidDataException(L.T("Проверь структуру LMB","Check LMB package"));
             keys.Add("bin");
             if(first && ValidGame(Game))File.WriteAllText(Path.Combine(payload,"game-dir.txt"),Game!);
         }
@@ -261,13 +261,17 @@ record Port(string Name, string Relative, string Repo, string Asset, string Orig
     {
         ValidateDestination();
         if(Digest(package)!=release.Hash || Installed()!=current || release.Version<=current)
-            throw new InvalidDataException("Файлы изменились. Повтори проверку.");
+            throw new InvalidDataException(L.T("Файлы изменились. Повтори проверку.","Files changed. Check again."));
         var (payload,keys)=Extract(package,stage);
         foreach(var key in keys.Where(x=>x.EndsWith(".exe"))) {
             if(Process.GetProcessesByName(Path.GetFileNameWithoutExtension(key)).Length>0)
-                throw new IOException("Закрой "+key+" перед обновлением");
+                throw new IOException(L.T("Закрой ","Close ")+key+L.T(" перед обновлением"," before updating"));
         }
-        var backup=Path.Combine(StageRoot,"Archive - old builds",Name+" "+current+" "+DateTime.Now.ToString("yyyyMMdd-HHmmss-fff"));
+        SharedSaves.Idle();
+        SafeFolder(Archive);
+        SafeFolder(DirectoryPath);
+        if(!keys.All(Allowed))throw new InvalidDataException(L.T("Неизвестный файл в обновлении","Unrecognized update file"));
+        var backup=Path.Combine(Archive,Name+" "+current+" "+DateTime.Now.ToString("yyyyMMdd-HHmmss-fff"));
         Directory.CreateDirectory(backup);
         var undo=new Stack<Action>();
         void Move(string from,string to) {
@@ -280,13 +284,19 @@ record Port(string Name, string Relative, string Repo, string Asset, string Orig
                 var old=Path.Combine(backup,key);
                 var file=Path.Combine(payload,key);
                 if(Path.Exists(live)) {
-                    if(File.GetAttributes(live).HasFlag(FileAttributes.ReparsePoint)) throw new IOException("Ссылка вместо файла "+key);
+                    if(File.GetAttributes(live).HasFlag(FileAttributes.ReparsePoint)) throw new IOException(L.T("Ссылка вместо файла ","Unexpected file link: ")+key);
                     Move(live,old);
                     undo.Push(()=>Move(old,live));
                 }
                 Move(file,live);
                 undo.Push(()=>Move(live,file));
             }
+            var saved=new RestorePoint(current.ToString(),release.Version.ToString(),DirectoryPath,
+                keys.ToDictionary(k=>k,k=>FingerprintAt(Path.Combine(backup,k))),
+                keys.ToDictionary(k=>k,k=>FingerprintAt(Path.Combine(DirectoryPath,k))));
+            var manifest=Path.Combine(backup,Manifest);
+            File.WriteAllText(manifest,JsonSerializer.Serialize(saved));
+            undo.Push(()=>File.Delete(manifest));
             File.WriteAllLines(Stamp+".tmp",[release.Version.ToString(),Digest(Exe)]);
             File.Move(Stamp+".tmp",Stamp,true);
         } catch {

@@ -51,7 +51,7 @@ public partial class Main
             link.Save();
             SHChangeNotify(0x2000,0x0005,path,IntPtr.Zero);
         } catch(Exception e) when(e is IOException or UnauthorizedAccessException or COMException){
-            Info.Text="Не удалось обновить значок ярлыка на рабочем столе";
+            Info.Text=L.T("Не удалось обновить значок ярлыка на рабочем столе","Could not update desktop shortcut icon");
         }
     }
 

@@ -32,19 +32,19 @@ public partial class Main
     {
         if(!HubUpdate.IsEnabled || installing)return;
         HubUpdate.IsEnabled=false;
-        HubState.Text="Проверяю GitHub…";
+        HubState.Text=L.T("Проверяю GitHub…","Checking GitHub…");
         try {
             var release=await HubSource.Latest(HubCurrent);
             available=release.Version>HubCurrent?release:null;
-            HubUpdate.Content=available==null?"Проверить":"Обновить хаб";
-            HubState.Text=available==null?"Установлена последняя версия":$"Доступна {release.Tag} · {release.Size/1048576d:F1} МБ";
+            HubUpdate.Content=available==null?L.T("Проверить","Check"):L.T("Обновить хаб","Update hub");
+            HubState.Text=available==null?L.T("Установлена последняя версия","Up to date"):(L.En?$"Available {release.Tag} · {release.Size/1048576d:F1} MB":$"Доступна {release.Tag} · {release.Size/1048576d:F1} МБ");
             if(available!=null) {
                 Options.Content="↑";
                 Options.FontFamily=FontFamily;
-                Options.ToolTip="Настройки · обновить хаб до "+release.Tag;
+                Options.ToolTip=L.T("Настройки · обновить хаб до ","Settings · update hub to ")+release.Tag;
             }
         } catch(Exception e) {
-            HubState.Text="Не удалось проверить GitHub. Повтори позже.";
+            HubState.Text=L.T("Не удалось проверить GitHub. Повтори позже.","Could not check GitHub. Try again later.");
             HubState.ToolTip=e.Message;
         } finally {HubUpdate.IsEnabled=true;}
     }
@@ -64,10 +64,10 @@ public partial class Main
         if(installing || checking)return;
         offered=true;
         if(!string.Equals(Environment.ProcessPath,Path.Combine(Port.Folder,HubExe),StringComparison.OrdinalIgnoreCase)){
-            await Prompt("Обновление хаба","Запусти GTA VI Hub.exe из папки программы.");return;
+            await Prompt(L.T("Обновление хаба","Hub update"),L.T("Запусти GTA VI Hub.exe из папки программы.","Run GTA VI Hub.exe from the application folder."));return;
         }
-        if(!await Prompt("Обновить хаб до "+release.Tag+"?",
-            "Хаб перезапустится. Сохранённые настройки и ярлыки останутся на месте. Несохранённые изменения настроек будут потеряны.\n\n"+release.Notes,"Обновить",cancelLabel:startupOffer?"Позже":"Отмена"))return;
+        if(!await Prompt(L.T("Обновить хаб до ","Update hub to ")+release.Tag+"?",
+            L.T("Хаб перезапустится. Сохранённые настройки и ярлыки останутся на месте. Несохранённые изменения настроек будут потеряны.\n\n","The hub will restart. Saved settings and shortcuts will stay in place. Unsaved changes will be lost.\n\n")+release.Notes,L.T("Обновить","Update"),cancelLabel:startupOffer?L.T("Позже","Later"):L.T("Отмена","Cancel")))return;
         if(startupOffer)OpenSettings();
         installing=true;
         State();
@@ -78,28 +78,28 @@ public partial class Main
         try {
             Directory.CreateDirectory(stage);
             hubCancel=cancel;
-            HubUpdate.Content="Отменить";
+            HubUpdate.Content=L.T("Отменить","Cancel");
             var zip=Path.Combine(stage,HubSource.Asset);
-            await Port.DownloadVerified("хаба",release,zip,new Progress<string>(s=>{
+            await Port.DownloadVerified(L.T("хаба","hub"),release,zip,new Progress<string>(s=>{
                 if(hubCancel==cancel)HubState.Text=s;
             }),cancel.Token);
             cancel.Token.ThrowIfCancellationRequested();
             hubCancel=null;
             HubUpdate.IsEnabled=false;
-            HubState.Text="Проверяю новую версию…";
+            HubState.Text=L.T("Проверяю новую версию…","Verifying new version…");
             await Task.Run(()=>ReplaceHub(stage,zip,release.Version));
             done=true;
         } catch(OperationCanceledException) when(cancel.IsCancellationRequested) {
-            HubState.Text="Загрузка отменена";
+            HubState.Text=L.T("Загрузка отменена","Download canceled");
         } catch(Exception e) {
-            HubState.Text="Обновление не установлено";
-            await Prompt("Ошибка обновления",e.GetBaseException().Message);
+            HubState.Text=L.T("Обновление не установлено","Update not installed");
+            await Prompt(L.T("Ошибка обновления","Update failed"),e.GetBaseException().Message);
         } finally {
             hubCancel=null;
             try {Directory.Delete(stage,true);}catch(Exception e){Debug.WriteLine(e);}
             installing=false;
             SaveSettings.IsEnabled=CancelSettings.IsEnabled=PickGame.IsEnabled=HubUpdate.IsEnabled=true;
-            HubUpdate.Content="Обновить хаб";
+            HubUpdate.Content=L.T("Обновить хаб","Update hub");
             State();
         }
         if(done)Application.Current.Shutdown();
@@ -111,7 +111,7 @@ public partial class Main
             "netcore-LICENSE.TXT","netcore-THIRD-PARTY-NOTICES.TXT","windowsdesktop-LICENSE"];
         using(var archive=ZipFile.OpenRead(zip)){
             foreach(var name in names){
-                var entry=archive.GetEntry(name)??throw new InvalidDataException("Нет файла "+name);
+                var entry=archive.GetEntry(name)??throw new InvalidDataException(L.T("Нет файла ","Missing file ")+name);
                 if(entry.Length<=0 || entry.Length>(name==HubExe?300_000_000:8_000_000))throw new InvalidDataException(name);
                 entry.ExtractToFile(Path.Combine(stage,name));
             }
@@ -119,9 +119,9 @@ public partial class Main
         var fresh=Path.Combine(stage,HubExe);
         var version=FileVersionInfo.GetVersionInfo(fresh);
         if(new Version(version.FileMajorPart,version.FileMinorPart,version.FileBuildPart)!=expected)
-            throw new InvalidDataException("Версия EXE не совпадает с релизом.");
+            throw new InvalidDataException(L.T("Версия EXE не совпадает с релизом.","EXE version does not match the release."));
         using var test=Process.Start(new ProcessStartInfo(fresh,"--probe-hub"){WorkingDirectory=stage,UseShellExecute=false});
-        if(test==null || !test.WaitForExit(30000) || test.ExitCode!=0)throw new IOException("Самопроверка хаба не прошла.");
+        if(test==null || !test.WaitForExit(30000) || test.ExitCode!=0)throw new IOException(L.T("Самопроверка хаба не прошла.","Hub self-test failed."));
         var backup=Directory.CreateDirectory(Path.Combine(Port.Folder,"Hub-backup-"+HubCurrent+"-"+Guid.NewGuid().ToString("N")[..8])).FullName;
         var undo=new System.Collections.Generic.Stack<Action>();
         try {
@@ -129,7 +129,7 @@ public partial class Main
                 var live=Path.Combine(Port.Folder,name);
                 var old=Path.Combine(backup,name);
                 if(File.Exists(live)){
-                    if(File.GetAttributes(live).HasFlag(FileAttributes.ReparsePoint))throw new IOException("Ссылка вместо "+name);
+                    if(File.GetAttributes(live).HasFlag(FileAttributes.ReparsePoint))throw new IOException(L.T("Ссылка вместо ","Unexpected link at ")+name);
                     File.Move(live,old);
                     undo.Push(()=>File.Move(old,live));
                 }
@@ -139,7 +139,7 @@ public partial class Main
             }
             using var next=Process.Start(new ProcessStartInfo(Path.Combine(Port.Folder,HubExe),"--restart-hub "+Environment.ProcessId)
                 {WorkingDirectory=Port.Folder,UseShellExecute=false});
-            if(next==null || next.WaitForExit(1000))throw new IOException("Не удалось перезапустить хаб.");
+            if(next==null || next.WaitForExit(1000))throw new IOException(L.T("Не удалось перезапустить хаб.","Could not restart hub."));
         } catch {
             while(undo.TryPop(out var revert))revert();
             throw;

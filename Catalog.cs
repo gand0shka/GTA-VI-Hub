@@ -31,12 +31,12 @@ public partial class Main
     void FillCatalog()
     {
         CatalogRows.Children.Clear();
-        CatalogStatus.Text="Darner устанавливается в папку игры. Остальные сборки — рядом с папкой хаба.";
+        CatalogStatus.Text=L.T("Darner устанавливается в папку игры. Остальные сборки — рядом с папкой хаба.","Darner installs in the game folder. Other builds install beside the hub folder.");
         foreach(var port in Port.All) {
             var present=File.Exists(port.Exe);
             var linked=present && items.Any(i=>i.Port==port && File.Exists(i.Target));
             var action=new Button {
-                Content=linked?"В библиотеке":present?"Добавить в хаб":"Скачать",
+                Content=linked?L.T("В библиотеке","In library"):present?L.T("Добавить в хаб","Add to hub"):L.T("Скачать","Download"),
                 IsEnabled=!linked, MinWidth=148, VerticalAlignment=VerticalAlignment.Center
             };
             var row=new DockPanel();
@@ -46,16 +46,16 @@ public partial class Main
             var title=new TextBlock { Text=port.Name, FontSize=20, FontWeight=FontWeights.Medium };
             title.SetResourceReference(TextBlock.ForegroundProperty,"Accent");
             text.Children.Add(title);
-            var source=port.Github?"GitHub":port.Repo.StartsWith("github/")?"Зеркало GTA HUB":"GTA HUB";
+            var source=port.Github?"GitHub":port.Repo.StartsWith("github/")?L.T("Зеркало GTA HUB","GTA HUB mirror"):"GTA HUB";
             var detail=new TextBlock { TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,6,0,0) };
             detail.SetResourceReference(TextBlock.ForegroundProperty,"Muted");
             text.Children.Add(detail);
             string hint=port.Name switch {
-                "Darner" => Port.ValidGame(Port.Game)?Port.Game!:"Перед установкой выбери папку игры",
-                "MiniXS" => "Запуск с путём к игре из настроек хаба",
-                "LMB" => "Larp More Better · отдельный лаунчер и собственные настройки",
-                "Foxhound" => "Выбери Game folder в Foxhound. Профиль игры поставляется отдельно.",
-                _ => "В Vodka выбери папку на вкладке Play и проверь Runtimes."
+                "Darner" => Port.ValidGame(Port.Game)?Port.Game!:L.T("Перед установкой выбери папку игры","Select a game folder before installing"),
+                "MiniXS" => L.T("Запуск с путём к игре из настроек хаба","Uses the game folder from Settings"),
+                "LMB" => L.T("Larp More Better · отдельный лаунчер и собственные настройки","Larp More Better · standalone launcher with its own settings"),
+                "Foxhound" => L.T("Выбери Game folder в Foxhound. Профиль игры поставляется отдельно.","Set Game folder in Foxhound. The title profile is distributed separately."),
+                _ => L.T("В Vodka выбери папку на вкладке Play и проверь Runtimes.","In Vodka, select the folder under Play and check Runtimes.")
             };
             text.Children.Add(new TextBlock {Text=hint,ToolTip=hint,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,4,0,0)});
             row.Children.Add(text);
@@ -63,11 +63,11 @@ public partial class Main
             border.SetResourceReference(BackgroundProperty,"Panel");
             CatalogRows.Children.Add(border);
             if(present) {
-                detail.Text=source+" · Уже установлена";
+                detail.Text=source+L.T(" · Уже установлена"," · Installed");
                 action.Click+=async (_,_)=>await GetBuild(port,null);
             } else {
                 action.IsEnabled=false;
-                detail.Text=source+" · Проверяю версию…";
+                detail.Text=source+L.T(" · Проверяю версию…"," · Checking version…");
                 _=LoadRelease();
             }
             async Task LoadRelease()
@@ -76,12 +76,12 @@ public partial class Main
                 action.Click-=Retry;
                 try {
                     var release=await port.Latest(null);
-                    detail.Text=$"{source} · {release.Tag} · {release.Size/1048576d:F1} МБ";
-                    action.Content="Скачать";
+                    detail.Text=(L.En?$"{source} · {release.Tag} · {release.Size/1048576d:F1} MB":$"{source} · {release.Tag} · {release.Size/1048576d:F1} МБ");
+                    action.Content=L.T("Скачать","Download");
                     action.Click+=async (_,_)=>await GetBuild(port,release);
                 } catch(Exception e) {
-                    detail.Text=source+" · "+(e is OperationCanceledException?"Время ожидания истекло":e.GetBaseException().Message);
-                    action.Content="Повторить";
+                    detail.Text=source+" · "+(e is OperationCanceledException?L.T("Время ожидания истекло","Request timed out"):e.GetBaseException().Message);
+                    action.Content=L.T("Повторить","Retry");
                     action.Click+=Retry;
                 }
                 action.IsEnabled=true;
@@ -99,8 +99,8 @@ public partial class Main
             if(File.Exists(port.Exe))release=null;
             else if(release==null)return;
         }
-        if(release!=null && !await Prompt("Скачать "+port.Name+"?",
-            $"{release.Tag} · {release.Size/1048576d:F1} МБ\n{release.Url.Host} / {port.Repo}\n\nПапка установки\n{port.DirectoryPath}\n\nХаб проверит SHA-256 и добавит ярлык. Сборка не запустится автоматически.","Скачать"))return;
+        if(release!=null && !await Prompt(L.T("Скачать ","Download ")+port.Name+"?",
+            (L.En?$"{release.Tag} · {release.Size/1048576d:F1} MB\n{release.Url.Host} / {port.Repo}\n\nInstall folder\n{port.DirectoryPath}\n\nThe hub verifies SHA-256 and adds a shortcut. The build will not launch automatically.":$"{release.Tag} · {release.Size/1048576d:F1} МБ\n{release.Url.Host} / {port.Repo}\n\nПапка установки\n{port.DirectoryPath}\n\nХаб проверит SHA-256 и добавит ярлык. Сборка не запустится автоматически."),L.T("Скачать","Download")))return;
         installing=true;
         State();
         CatalogRows.IsEnabled=false;
@@ -110,23 +110,23 @@ public partial class Main
             if(release!=null) {
                 port.ValidateDestination();
                 if(Path.Exists(port.InGame?port.Exe:port.DirectoryPath))
-                    throw new IOException("Папка уже занята. Чтобы сохранить её содержимое, выбери существующий EXE через «Добавить сборку» или переименуй папку.");
+                    throw new IOException(L.T("Папка уже занята. Чтобы сохранить её содержимое, выбери существующий EXE через «Добавить сборку» или переименуй папку.","Folder already in use. Select the existing EXE via Add build or rename the folder."));
                 Directory.CreateDirectory(stage);
                 var package=Path.Combine(stage,port.Asset);
                 using var cancel=new CancellationTokenSource();
                 activeDownload=cancel;
-                CatalogBack.Content="Отменить";
-                CatalogStatus.Text="Подключаюсь к "+release.Url.Host+"…";
+                CatalogBack.Content=L.T("Отменить","Cancel");
+                CatalogStatus.Text=L.T("Подключаюсь к ","Connecting to ")+release.Url.Host+"…";
                 await port.Download(release,package,new Progress<string>(s=>{
                     if(activeDownload==cancel) CatalogStatus.Text=s;
                 }),cancel.Token);
                 cancel.Token.ThrowIfCancellationRequested();
                 activeDownload=null;
                 CatalogBack.IsEnabled=false;
-                CatalogStatus.Text="Проверяю файлы и устанавливаю "+port.Name+"…";
+                CatalogStatus.Text=L.T("Проверяю файлы и устанавливаю ","Verifying and installing ")+port.Name+"…";
                 await Task.Run(()=>port.InstallNew(package,release,stage));
             }
-            if(!File.Exists(port.Exe)) throw new FileNotFoundException("Файл сборки не найден.",port.Exe);
+            if(!File.Exists(port.Exe)) throw new FileNotFoundException(L.T("Файл сборки не найден.","Build file not found."),port.Exe);
             string target=port.Name=="Vodka"?Path.Combine(port.DirectoryPath,"vodka-launcher.exe"):port.Exe;
             if(!File.Exists(target))target=port.Exe;
             var path=items.FirstOrDefault(i=>string.Equals(i.Target,target,StringComparison.OrdinalIgnoreCase))?.Path;
@@ -155,15 +155,15 @@ public partial class Main
             ClosePanel();
             added=true;
         } catch(OperationCanceledException) when(activeDownload?.IsCancellationRequested==true) {
-            CatalogStatus.Text="Загрузка отменена";
+            CatalogStatus.Text=L.T("Загрузка отменена","Download canceled");
         } catch(Exception e) {
-            await Prompt("Ошибка установки",e.GetBaseException().Message);
+            await Prompt(L.T("Ошибка установки","Installation failed"),e.GetBaseException().Message);
             FillCatalog();
         } finally {
             activeDownload=null;
             try { if(Directory.Exists(stage))Directory.Delete(stage,true); } catch(IOException){} catch(UnauthorizedAccessException){}
             CatalogRows.IsEnabled=CatalogBack.IsEnabled=true;
-            CatalogBack.Content="Назад";
+            CatalogBack.Content=L.T("Назад","Back");
             installing=false;
             State();
         }

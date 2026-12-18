@@ -20,24 +20,24 @@ record Entry(string Path,string Target,Port? Port,ImageSource Icon)
 {
     public string Label => System.IO.Path.GetFileNameWithoutExtension(Path);
     public string Name => Label.Split(" - ",2)[0];
-    public string Variant => (Label.Split(" - ",2).ElementAtOrDefault(1)??"").Replace("Series X with Kerosene","Series X + Kerosene").Replace("Launcher","Лаунчер");
+    public string Variant => (Label.Split(" - ",2).ElementAtOrDefault(1)??"").Replace("Series X with Kerosene","Series X + Kerosene").Replace("Launcher",L.T("Лаунчер","Launcher"));
     public string Metric {get;set;}="";
     public string StatsTip {get;set;}="";
-    public string Status {get;set;} = Port==null?"Локальная":"Проверка…";
+    public string Status {get;set;} = Port==null?L.T("Локальная","Local"):L.T("Проверка…","Checking…");
     public string Tone {get;set;}="#B9B2CA";
     public string Detail {get;set;}=Target;
     public Release? Latest;
     public string Description => Port?.Name switch {
-        "Darner" => "Запуск игры с сохранёнными настройками Darner. Нажми F1 в игре, чтобы изменить графику, DLSS, генерацию кадров и управление.",
-        "LMB" => "Larp More Better. Выбери параметры графики и проверь путь к игре в лаунчере.",
-        "Foxhound" => "Открывает Foxhound для выбора профиля консоли и подготовки шейдеров. Профиль игры загружается из папки сборки.",
-        "MiniXS" when Target.EndsWith(".exe",StringComparison.OrdinalIgnoreCase) => "Хаб передаст MiniXS путь к игре из настроек.",
-        "MiniXS" when Target.EndsWith("Kerosene.cmd") => "Series X с трейнером Kerosene через ViceHook. Вывод 2560×1440, лимит 60 FPS, аппаратная трассировка выключена.",
-        "MiniXS" when Target.EndsWith("Series S.cmd") => "Облегчённый профиль Series S. Вывод 2560×1440, лимит 60 FPS, аппаратная трассировка выключена.",
-        "MiniXS" when Target.EndsWith(".cmd") => "Профиль Series X с повышенной детализацией. Вывод 2560×1440, лимит 60 FPS, аппаратная трассировка выключена.",
-        "Vodka" when Target.EndsWith("launcher.exe") => "Открывает меню Vodka. Перед запуском можно выбрать профиль консоли, настроить графику и подготовить шейдеры.",
-        "Vodka" when Target.EndsWith(".cmd") => "Прямой запуск Series X в 2560×1440 с лимитом 60 FPS. Аппаратная трассировка и моды отключены.",
-        _ => "Запуск файла  ·  "+Target
+        "Darner" => L.T("Запуск игры с сохранёнными настройками Darner. Нажми F1 в игре, чтобы изменить графику, DLSS, генерацию кадров и управление.","Launch with saved Darner settings. Press F1 in the game to change graphics, DLSS, frame generation and controls."),
+        "LMB" => L.T("Larp More Better. Выбери параметры графики и проверь путь к игре в лаунчере.","Larp More Better. Set graphics and check the game folder in the launcher."),
+        "Foxhound" => L.T("Открывает Foxhound для выбора профиля консоли и подготовки шейдеров. Профиль игры загружается из папки сборки.","Choose a console profile and prepare shaders in Foxhound. The title profile loads from the build folder."),
+        "MiniXS" when Target.EndsWith(".exe",StringComparison.OrdinalIgnoreCase) => L.T("Хаб передаст MiniXS путь к игре из настроек.","The hub passes the game path from Settings to MiniXS."),
+        "MiniXS" when Target.EndsWith("Kerosene.cmd") => L.T("Series X с трейнером Kerosene через ViceHook. Вывод 2560×1440, лимит 60 FPS, аппаратная трассировка выключена.","Series X with the Kerosene trainer via ViceHook. 2560×1440, 60 FPS cap, hardware ray tracing off."),
+        "MiniXS" when Target.EndsWith("Series S.cmd") => L.T("Облегчённый профиль Series S. Вывод 2560×1440, лимит 60 FPS, аппаратная трассировка выключена.","Lightweight Series S profile. 2560×1440, 60 FPS cap, hardware ray tracing off."),
+        "MiniXS" when Target.EndsWith(".cmd") => L.T("Профиль Series X с повышенной детализацией. Вывод 2560×1440, лимит 60 FPS, аппаратная трассировка выключена.","Detailed Series X profile. 2560×1440, 60 FPS cap, hardware ray tracing off."),
+        "Vodka" when Target.EndsWith("launcher.exe") => L.T("Открывает меню Vodka. Перед запуском можно выбрать профиль консоли, настроить графику и подготовить шейдеры.","Open Vodka to select a console profile, configure graphics and prepare shaders."),
+        "Vodka" when Target.EndsWith(".cmd") => L.T("Прямой запуск Series X в 2560×1440 с лимитом 60 FPS. Аппаратная трассировка и моды отключены.","Launch Series X at 2560×1440 with a 60 FPS cap. Hardware ray tracing and mods are off."),
+        _ => L.T("Запуск файла  ·  ","Launch file  ·  ")+Target
     };
     public Version? Current;
     public Release? Next;
@@ -211,7 +211,7 @@ public partial class Main:Window
         RemoveBuild.Click+=async (_,_)=>await Remove();
         Closing+=(_,e)=>{
             if(DialogLayer.IsVisible){ e.Cancel=true; FinishDialog(false); }
-            else if(installing){ e.Cancel=true; _=Prompt("Идёт установка","Дождись завершения установки, затем закрой хаб."); }
+            else if(installing){ e.Cancel=true; _=Prompt(L.T("Идёт установка","Installation in progress"),L.T("Дождись завершения установки, затем закрой хаб.","Wait for installation to finish before closing the hub.")); }
         };
         ReadLinks(null);
     }
@@ -388,16 +388,17 @@ public partial class Main:Window
         PositionNeedle();
         Empty.Visibility=items.Count==0?Visibility.Visible:Visibility.Collapsed;
         Launch.IsEnabled=Selected!=null && !installing && (!checking || Port.ValidGame(Port.Game));
+        Manage.IsEnabled=!labBusy && Selected!=null && !installing && !checking;
         RemoveBuild.IsEnabled=Selected!=null && !installing && !checking;
         Catalog.IsEnabled=Refresh.IsEnabled=AddBuild.IsEnabled=!checking && !installing;
         if(labBusy)Options.IsEnabled=Refresh.IsEnabled=Catalog.IsEnabled=AddBuild.IsEnabled=RemoveBuild.IsEnabled=News.IsEnabled=false;
-        UpdateBuild.ToolTip = installing ? "Идёт установка" : checking ? "Проверяю обновления…" :
-            Selected == null ? "Выбери сборку" : Selected.Port == null ? "Для этой сборки источник обновлений не настроен" :
-            Selected.Next != null ? $"Посмотреть изменения {Selected.Port.Name} {Selected.Next.Version}" : Selected.Detail;
+        UpdateBuild.ToolTip = installing ? L.T("Идёт установка","Installation in progress") : checking ? L.T("Проверяю обновления…","Checking for updates…") :
+            Selected == null ? L.T("Выбери сборку","Select a build") : Selected.Port == null ? L.T("Для этой сборки источник обновлений не настроен","No update source for this build") :
+            Selected.Next != null ? (L.En?$"View changes for {Selected.Port.Name} {Selected.Next.Version}":$"Посмотреть изменения {Selected.Port.Name} {Selected.Next.Version}") : Selected.Detail;
         Builds.IsEnabled=!installing;
         UpdateBuild.IsEnabled=Selected?.Next!=null && !checking && !installing && !labBusy;
         if(!installing) {
-            Info.Text=Selected?.Detail??(checking?"Проверяю обновления…":"");
+            Info.Text=Selected?.Detail??(checking?L.T("Проверяю обновления…","Checking for updates…"):"");
             Info.ToolTip=Info.Text;
         }
     }
@@ -416,7 +417,7 @@ public partial class Main:Window
         State();
         var chosen=Selected;
         foreach(var item in items.Where(i=>i.Port!=null)) {
-            item.Status="Проверка…";
+            item.Status=L.T("Проверка…","Checking…");
             item.Next=null;
         }
         Builds.Items.Refresh();
@@ -426,9 +427,10 @@ public partial class Main:Window
             string DisplayVersion() => local!=null && port.Name=="Darner" ? $"{local.Major}.{local.Minor:00}.{local.Build:00}.{local.Revision:00}" : local?.ToString()??"";
             try {
                 local=await Task.Run(port.Installed);
+                foreach(var i in group)i.Current=local;
                 foreach(var item in group) {
-                    item.Status=local==null?"Проверка…":"v"+DisplayVersion()+"  …";
-                    item.Detail=port.Name+" · Проверяю обновления…";
+                    item.Status=local==null?L.T("Проверка…","Checking…"):"v"+DisplayVersion()+"  …";
+                    item.Detail=port.Name+L.T(" · Проверяю обновления…"," · Checking for updates…");
                 }
                 RefreshRows();
                 var latest=await port.Latest(local);
@@ -438,15 +440,15 @@ public partial class Main:Window
                     i.Current=local;
                     i.Next=local!=null && latest.Version>local ? latest:null;
                     string display=DisplayVersion();
-                    i.Status=local==null?"Сверить версию":i.Next!=null?"↑ "+latest.Version:"v"+display;
+                    i.Status=local==null?L.T("Сверить версию","Check version"):i.Next!=null?"↑ "+latest.Version:"v"+display;
                     i.Tone=i.Next!=null?"#F2C885":"#C2CACC";
-                    i.Detail=local==null?$"Файл изменён вручную. Последний релиз {latest.Version}":i.Next!=null?$"{port.Name}  {display} → {latest.Version}   ·   {latest.Size/1048576.0:F1} МБ":$"{port.Name}  {display}   ·   Обновлений нет";
-                    i.Detail+=port.Repo.StartsWith("github/")?"   ·   Зеркало GTA HUB":port.Github?"   ·   GitHub":"   ·   GTA HUB";
+                    i.Detail=local==null?(L.En?$"File modified manually. Latest release {latest.Version}":$"Файл изменён вручную. Последний релиз {latest.Version}"):i.Next!=null?(L.En?$"{port.Name}  {display} → {latest.Version}   ·   {latest.Size/1048576.0:F1} MB":$"{port.Name}  {display} → {latest.Version}   ·   {latest.Size/1048576.0:F1} МБ"):(L.En?$"{port.Name}  {display}   ·   Up to date":$"{port.Name}  {display}   ·   Обновлений нет");
+                    i.Detail+=port.Repo.StartsWith("github/")?L.T("   ·   Зеркало GTA HUB","   ·   GTA HUB mirror"):port.Github?"   ·   GitHub":"   ·   GTA HUB";
                 }
             } catch(Exception e) {
                 foreach(var i in group) {
-                    i.Status=local==null?"Ошибка файла":"v"+DisplayVersion()+"  ⚠"; i.Tone="#FFB690";
-                    i.Detail=port.Name+" · "+(local==null?"Проверка файла":"Обновления не проверены")+" · "+(e is TaskCanceledException?"Истекло время ожидания":e.GetBaseException().Message);
+                    i.Status=local==null?L.T("Ошибка файла","File error"):"v"+DisplayVersion()+"  ⚠"; i.Tone="#FFB690";
+                    i.Detail=port.Name+" · "+(local==null?L.T("Проверка файла","Checking file"):L.T("Обновления не проверены","Update check failed"))+" · "+(e is TaskCanceledException?L.T("Истекло время ожидания","Request timed out"):e.GetBaseException().Message);
                 }
             }
             RefreshRows();
@@ -460,7 +462,7 @@ public partial class Main:Window
     async Task Install()
     {
         if(Selected is not { Port:Port port, Next:Release release, Current:Version version } || installing || checking) return;
-        if(!await Prompt("Обновить сборку?",$"Версия {version} → {release.Version} для всех профилей.\nИсточник — {release.Url.Host}\n\nПредыдущие файлы сохранятся в папке Archive - old builds.","Обновить",Selected)) return;
+        if(!await Prompt(L.T("Обновить сборку?","Update build?"),(L.En?$"Version {version} → {release.Version} for all profiles.\nSource — {release.Url.Host}\n\nPrevious files will be saved in Archive - old builds.":$"Версия {version} → {release.Version} для всех профилей.\nИсточник — {release.Url.Host}\n\nПредыдущие файлы сохранятся в папке Archive - old builds."),L.T("Обновить","Update"),Selected)) return;
         var chosen=Selected.Path;
         string stage=Path.Combine(port.StageRoot,"update-"+Guid.NewGuid().ToString("N"));
         installing=true;
@@ -468,12 +470,12 @@ public partial class Main:Window
         try {
             Directory.CreateDirectory(stage);
             string package=Path.Combine(stage,port.Asset);
-            Info.Text="Соединение…";
+            Info.Text=L.T("Соединение…","Connecting…");
             await port.Download(release,package,new Progress<string>(s=>Info.Text=s));
-            Info.Text="Проверка и установка…";
+            Info.Text=L.T("Проверка и установка…","Verifying and installing…");
             await Task.Run(()=>port.Apply(package,release,version,stage));
             ReadLinks(chosen);
-        } catch(Exception ex) {await Prompt("Ошибка обновления",ex.Message,null,Selected);}
+        } catch(Exception ex) {await Prompt(L.T("Ошибка обновления","Update failed"),ex.Message,null,Selected);}
         finally {
             try{if(Directory.Exists(stage))Directory.Delete(stage,true);}catch{}
             installing=false;
@@ -482,22 +484,34 @@ public partial class Main:Window
     }
     async void Run()
     {
-        if(Selected is not Entry item || installing) return;
+        if(Selected is not Entry item || installing || !Library.IsEnabled) return;
         try {
             bool direct=Port.All.Any(p=>p.Name is "MiniXS" or "Darner" &&
                 (string.Equals(item.Target,p.Exe,StringComparison.OrdinalIgnoreCase) ||
                  string.Equals(item.Target,Path.Combine(Port.Root,p.Relative),StringComparison.OrdinalIgnoreCase)));
-            if(direct && string.IsNullOrWhiteSpace((string?)shell.CreateShortcut(item.Path).Arguments)) {
+            direct=direct && string.IsNullOrWhiteSpace((string?)shell.CreateShortcut(item.Path).Arguments);
+            if(direct) {
                 if(checking && !Port.ValidGame(Port.Game))return;
                 if(!await EnsureGame())return;
-                Process.Start(DirectStart(item.Target));
-            } else Process.Start(new ProcessStartInfo(item.Path){UseShellExecute=true});
+            }
+            if(item.Port is {} port){
+                installing=true;
+                State();
+                Info.Text=L.T("Создаю копию сохранений…","Backing up saves…");
+                try { await Task.Run(()=>SharedSaves.AutoBackup(port)); }
+                catch(Exception error){
+                    if(!await Prompt(L.T("Копия не создана","Backup failed"),error.Message,
+                        L.T("Запустить без копии","Launch without backup"),item))return;
+                } finally {installing=false;State();}
+            }
+            var process=Process.Start(direct?DirectStart(item.Target):new ProcessStartInfo(item.Path){UseShellExecute=true});
+            RecordLaunch(item,process);
         }
-        catch(Exception ex){_=Prompt("Не удалось запустить сборку",ex.Message,null,item);}
+        catch(Exception ex){_=Prompt(L.T("Не удалось запустить сборку","Could not launch build"),ex.Message,null,item);}
     }
     async Task Add()
     {
-        var dialog=new Microsoft.Win32.OpenFileDialog {Multiselect=true,DereferenceLinks=false,Filter="Сборки|*.exe;*.cmd;*.bat;*.lnk"};
+        var dialog=new Microsoft.Win32.OpenFileDialog {Multiselect=true,DereferenceLinks=false,Filter=L.T("Сборки|*.exe;*.cmd;*.bat;*.lnk","Builds|*.exe;*.cmd;*.bat;*.lnk")};
         if(dialog.ShowDialog(this)!=true)return;
         string? selected=null;
         try {
@@ -514,17 +528,17 @@ public partial class Main:Window
                     link.Save();
                 }
             }
-        } catch(Exception e){await Prompt("Не удалось добавить сборку",e.Message);}
+        } catch(Exception e){await Prompt(L.T("Не удалось добавить сборку","Could not add build"),e.Message);}
         ReadLinks(selected);
         await Check();
     }
     async Task Remove()
     {
         if(Selected is not Entry item || checking || installing) return;
-        if(!await Prompt("Убрать сборку из списка?","Ярлык переместится в папку Removed. Файлы сборки и сохранения останутся на месте.","Убрать из списка",item)) return;
+        if(!await Prompt(L.T("Убрать сборку из списка?","Remove build from list?"),L.T("Ярлык переместится в папку Removed. Файлы сборки и сохранения останутся на месте.","The shortcut will move to Removed. Build files and saves will stay in place."),L.T("Убрать из списка","Remove"),item)) return;
         try {
             string archive=Directory.CreateDirectory(Path.Combine(Port.Folder,"Removed")).FullName;
-            if(File.GetAttributes(archive).HasFlag(FileAttributes.ReparsePoint)) throw new IOException("Проверь каталог Removed");
+            if(File.GetAttributes(archive).HasFlag(FileAttributes.ReparsePoint)) throw new IOException(L.T("Проверь каталог Removed","Check the Removed folder"));
             string dest=Path.Combine(archive,item.Label+".lnk");
             if(File.Exists(dest)) dest=Path.Combine(archive,item.Label+" "+Guid.NewGuid()+".lnk");
             File.Move(item.Path,dest);
@@ -534,6 +548,6 @@ public partial class Main:Window
             Builds.Items.Refresh();
             Builds.SelectedIndex=-1;
             State();
-        } catch(Exception e){await Prompt("Не удалось убрать сборку",e.Message,null,item);}
+        } catch(Exception e){await Prompt(L.T("Не удалось убрать сборку","Could not remove build"),e.Message,null,item);}
     }
 }

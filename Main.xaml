@@ -187,7 +187,7 @@
         <TextBlock Name="Station" FontSize="28" FontWeight="Medium" VerticalAlignment="Center" Margin="12,0" MaxWidth="216" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Accent}"/>
         <TextBlock Name="Channel" FontFamily="Cascadia Mono" FontSize="18" VerticalAlignment="Center" Foreground="#A7AEA9"/>
        </StackPanel>
-       <Grid Name="Dial" Focusable="True" FocusVisualStyle="{x:Null}" Height="36" Width="312" Margin="0,4,0,0" HorizontalAlignment="Left" Background="Transparent" Cursor="Hand" ToolTip="Нажми или перетащи, чтобы выбрать сборку">
+       <Grid Name="Dial" Focusable="True" FocusVisualStyle="{x:Null}" Height="36" Width="312" Margin="0,4,0,0" HorizontalAlignment="Left" Background="Transparent" Cursor="Hand" ToolTip="{DynamicResource Ui14}">
         <UniformGrid Name="MinorTicks" Rows="1" Height="5" IsHitTestVisible="False"/>
         <UniformGrid Name="Ticks" Rows="1" IsHitTestVisible="False"/>
         <Grid Width="12" Height="28" HorizontalAlignment="Left" Name="Tune" IsHitTestVisible="False">
@@ -203,27 +203,27 @@
   <Grid Name="Library" Grid.Row="1" Grid.RowSpan="3"><Grid.RowDefinitions><RowDefinition Height="68"/><RowDefinition/><RowDefinition Height="104"/></Grid.RowDefinitions>
   <Grid Grid.Row="0" Margin="24,0">
    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-    <TextBlock Text="Сборки" FontWeight="Medium" FontSize="22"/>
+    <TextBlock Text="{DynamicResource Ui15}" FontWeight="Medium" FontSize="22"/>
     <TextBlock Name="CountLabel" Margin="12,0" VerticalAlignment="Center" Foreground="{DynamicResource Muted}"/>
    </StackPanel>
-   <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"><Button Name="Catalog" Content="Каталог" Margin="0,0,8,0" Background="{DynamicResource Accent}" Foreground="{DynamicResource Ink}"/><Button Name="Refresh" Margin="0,0,8,0" VerticalAlignment="Center" Content="Проверить версии" />
-   <Button Name="AddBuild" MinWidth="168" Margin="0,0,8,0" Content="Добавить сборку"/><Button Name="Options" Content="&#xE713;" FontFamily="Segoe MDL2 Assets" Width="40" Height="40" Padding="0" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="Настройки" AutomationProperties.Name="Настройки"/>
+   <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"><Button Name="Catalog" Content="{DynamicResource Ui16}" Margin="0,0,8,0" Background="{DynamicResource Accent}" Foreground="{DynamicResource Ink}"/><Button Name="Refresh" Margin="0,0,8,0" VerticalAlignment="Center" Content="{DynamicResource Ui17}" />
+   <Button Name="AddBuild" MinWidth="168" Margin="0,0,8,0" Content="{DynamicResource Ui18}"/><Button Name="Options" Content="&#xE713;" FontFamily="Segoe MDL2 Assets" Width="40" Height="40" Padding="0" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="{DynamicResource Ui19}" AutomationProperties.Name="{DynamicResource Ui19}"/>
    </StackPanel>
   </Grid>
   <DockPanel Grid.Row="1" Margin="24,0,24,8" VerticalAlignment="Top" Name="SortBar">
     <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
-     <Button Name="ByName" Height="32" Padding="10,0" Content="А–Я" ToolTip="По названию"/>
-     <Button Name="ByLab" Height="32" Padding="10,0" Margin="6,0,0,0" Content="Рейтинг" ToolTip="Оценка PortWatch Lab по убыванию"/>
-     <Button Name="ByFps" Height="32" Padding="10,0" Margin="6,0,0,0" Content="FPS" ToolTip="Средний FPS на эталонном ПК"/>
-     <Button Name="ByStability" Height="32" Padding="10,0" Margin="6,0,0,0" Content="Стабильность" ToolTip="Сначала меньше вылетов в час"/>
-     <Button Name="RefreshLab" Height="32" Padding="10,0" Margin="6,0,0,0" FontFamily="Segoe MDL2 Assets" Content="&#xE72C;" AutomationProperties.Name="Обновить PortWatch" ToolTip="Обновить PortWatch"/>
+     <Button Name="ByName" Height="32" Padding="10,0" Content="{DynamicResource Ui20}" ToolTip="{DynamicResource Ui21}"/>
+     <Button Name="ByLab" Height="32" Padding="10,0" Margin="6,0,0,0" Content="{DynamicResource Ui22}" ToolTip="{DynamicResource Ui23}"/>
+     <Button Name="ByFps" Height="32" Padding="10,0" Margin="6,0,0,0" Content="FPS" ToolTip="{DynamicResource Ui24}"/>
+     <Button Name="ByStability" Height="32" Padding="10,0" Margin="6,0,0,0" Content="{DynamicResource Ui25}" ToolTip="{DynamicResource Ui26}"/>
+     <Button Name="RefreshLab" Height="32" Padding="10,0" Margin="6,0,0,0" FontFamily="Segoe MDL2 Assets" Content="&#xE72C;" AutomationProperties.Name="{DynamicResource Ui27}" ToolTip="{DynamicResource Ui27}"/>
     </StackPanel>
-    <Button Name="ActivityTracker" DockPanel.Dock="Left" Height="32" Padding="8,0" Margin="0,0,6,0" Content="actiVIty ↗" ToolTip="Открыть независимый рейтинг actiVIty в браузере"/>
+    <Button Name="ActivityTracker" DockPanel.Dock="Left" Height="32" Padding="8,0" Margin="0,0,6,0" Content="actiVIty ↗" ToolTip="{DynamicResource Ui28}"/>
     <TextBlock Name="LabLabel" VerticalAlignment="Center" FontSize="14" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Muted}" Margin="2,0,6,0"/>
   </DockPanel>
   <Border Grid.Row="1" Margin="24,40,24,0" Background="#101315" BorderBrush="#373B3D" BorderThickness="1" CornerRadius="16">
    <Border Padding="0,9">
-    <ListBox Name="Builds" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.CanContentScroll="False" AutomationProperties.Name="Сборки">
+    <ListBox Name="Builds" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.CanContentScroll="False" AutomationProperties.Name="{DynamicResource Ui15}">
      <ListBox.Template>
       <ControlTemplate TargetType="ListBox">
        <ScrollViewer Focusable="False" CanContentScroll="False" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
@@ -284,21 +284,21 @@
     </ListBox>
    </Border>
   </Border>
-  <TextBlock Grid.Row="1" Name="Empty" Text="Выбери сборку в каталоге или добавь свой файл" Foreground="{DynamicResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+  <TextBlock Grid.Row="1" Name="Empty" Text="{DynamicResource Ui29}" Foreground="{DynamicResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
   <Grid Grid.Row="2" Margin="24,0,24,0">
    <TextBlock Name="Info" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Muted}" VerticalAlignment="Top" Margin="0,8" FontSize="14"/>
    <Grid Margin="0,24,0,0">
-   <Button Name="News" Content="Что нового" Height="44" HorizontalAlignment="Right" Margin="0,0,284,0"/>
-   <Button Name="UpdateBuild" ToolTipService.ShowOnDisabled="True" Content="Обновить" HorizontalAlignment="Right" Margin="0,0,164,0" VerticalAlignment="Center" Height="44"/>
-   <Button Name="RemoveBuild" HorizontalAlignment="Left" VerticalAlignment="Center" Background="{DynamicResource Panel}" Foreground="{DynamicResource Muted}" Height="44" Content="Убрать из списка" ToolTip="Убрать ярлык из хаба"/>
-   <Button Name="Launch" HorizontalAlignment="Right" VerticalAlignment="Center" Background="{DynamicResource Sunset}" Foreground="{DynamicResource Ink}" Width="154" Height="44" Content="Запустить" IsDefault="True"/></Grid>
+   <Button Name="News" Content="{DynamicResource Ui30}" Height="44" HorizontalAlignment="Right" Margin="0,0,284,0"/>
+   <Button Name="UpdateBuild" ToolTipService.ShowOnDisabled="True" Content="{DynamicResource Ui31}" HorizontalAlignment="Right" Margin="0,0,164,0" VerticalAlignment="Center" Height="44"/>
+   <Button Name="Manage" Content="{DynamicResource ManageText}" Height="44" HorizontalAlignment="Left"/>
+   <Button Name="Launch" HorizontalAlignment="Right" VerticalAlignment="Center" Background="{DynamicResource Sunset}" Foreground="{DynamicResource Ink}" Width="154" Height="44" Content="{DynamicResource Ui34}" IsDefault="True"/></Grid>
   </Grid>
   </Grid>
   <Border Name="CatalogPane" Grid.RowSpan="4" Visibility="Collapsed" Background="{DynamicResource Base}" Padding="24" KeyboardNavigation.TabNavigation="Cycle">
    <DockPanel>
     <DockPanel DockPanel.Dock="Top" Margin="0,0,0,18">
-     <Button Name="CatalogBack" DockPanel.Dock="Right" Content="Назад"/>
-     <TextBlock Text="Каталог сборок" FontSize="23" FontWeight="Medium" VerticalAlignment="Center"/>
+     <Button Name="CatalogBack" DockPanel.Dock="Right" Content="{DynamicResource Ui35}"/>
+     <TextBlock Text="{DynamicResource Ui36}" FontSize="23" FontWeight="Medium" VerticalAlignment="Center"/>
     </DockPanel>
     <TextBlock DockPanel.Dock="Bottom" Name="CatalogStatus" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,12,0,0"/>
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -306,18 +306,32 @@
     </ScrollViewer>
    </DockPanel>
   </Border>
+  <Border Name="ManagePane" Grid.Row="1" Grid.RowSpan="3" Visibility="Collapsed" Background="{DynamicResource Base}" Padding="24,16" KeyboardNavigation.TabNavigation="Cycle">
+   <DockPanel>
+    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+     <Button Name="ManagerBack" Content="{DynamicResource ManagerBack}" DockPanel.Dock="Right" MinWidth="100"/>
+     <TextBlock Name="ManagedTitle" FontSize="23" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Accent}"/>
+    </DockPanel>
+    <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,2">
+     <Button Name="RemoveBuild" DockPanel.Dock="Left" VerticalAlignment="Center" Background="{DynamicResource Panel}" Foreground="{DynamicResource Muted}" Height="44" Content="{DynamicResource Ui32}" ToolTip="{DynamicResource Ui33}"/>
+     <TextBlock Name="ManagerStatus" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="16,0,0,0"/>
+    </DockPanel>
+    <ScrollViewer Name="ManagerScroll" VerticalScrollBarVisibility="Auto"><StackPanel Name="ManagerRows" Margin="0,0,8,0"/></ScrollViewer>
+   </DockPanel>
+  </Border>
   <Border Name="SettingsPane" Grid.Row="1" Grid.RowSpan="3" Background="{Binding Background, ElementName=HubWindow}" Visibility="Collapsed" Padding="26,16" KeyboardNavigation.TabNavigation="Cycle">
    <DockPanel>
     <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,6">
-     <Button Name="CancelSettings" Content="Отмена" Margin="0,0,12,0"/>
-     <Button Name="SaveSettings" Content="Сохранить" Background="{DynamicResource Sunset}" Foreground="{DynamicResource Ink}"/>
+     <Button Name="CancelSettings" Content="{DynamicResource Ui37}" Margin="0,0,12,0"/>
+     <Button Name="SaveSettings" Content="{DynamicResource Ui38}" Background="{DynamicResource Sunset}" Foreground="{DynamicResource Ink}"/>
     </StackPanel>
     <ScrollViewer VerticalScrollBarVisibility="Auto">
      <StackPanel>
-      <TextBlock Text="Настройки" FontSize="24" FontWeight="Medium"/>
+      <DockPanel><CheckBox DockPanel.Dock="Right" Name="English" Content="English" VerticalAlignment="Center" Foreground="{DynamicResource TextColor}"/>
+       <TextBlock Text="{DynamicResource Ui19}" FontSize="24" FontWeight="Medium"/></DockPanel>
       <Border Padding="14" Background="{DynamicResource Panel}" Margin="0,14,0,0" CornerRadius="10">
        <DockPanel>
-        <Button Name="HubUpdate" DockPanel.Dock="Right" Content="Проверить" Margin="12,0,0,0" MinWidth="135"/>
+        <Button Name="HubUpdate" DockPanel.Dock="Right" Content="{DynamicResource Ui39}" Margin="12,0,0,0" MinWidth="135"/>
         <StackPanel VerticalAlignment="Center">
          <TextBlock Name="HubVersion" FontSize="17" Foreground="{DynamicResource Accent}"/>
          <TextBlock Name="HubState" Margin="0,4,0,0" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
@@ -325,44 +339,44 @@
        </DockPanel>
       </Border>
       <DockPanel Margin="0,16,0,0">
-       <Button DockPanel.Dock="Right" Name="PickGame" Content="Выбрать папку" Margin="12,0,0,0"/>
-       <StackPanel><TextBlock Text="Папка игры" Foreground="{DynamicResource Muted}"/>
+       <Button DockPanel.Dock="Right" Name="PickGame" Content="{DynamicResource Ui40}" Margin="12,0,0,0"/>
+       <StackPanel><TextBlock Text="{DynamicResource Ui41}" Foreground="{DynamicResource Muted}"/>
         <TextBlock Name="GamePath" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/></StackPanel>
       </DockPanel>
       <Border Background="{DynamicResource Panel}" CornerRadius="10" Padding="14" Margin="0,14,0,0">
        <StackPanel>
         <DockPanel>
-         <Button Name="BackupSaves" Content="Создать копию" DockPanel.Dock="Right" MinWidth="135"/>
-         <TextBlock Text="Общие сохранения" FontSize="18" Foreground="{DynamicResource Accent}" VerticalAlignment="Center"/>
+         <Button Name="BackupSaves" Content="{DynamicResource Ui42}" DockPanel.Dock="Right" MinWidth="135"/>
+         <TextBlock Text="{DynamicResource Ui43}" FontSize="18" Foreground="{DynamicResource Accent}" VerticalAlignment="Center"/>
         </DockPanel>
         <TextBlock Name="SaveHint" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,6,0,2"/>
         <StackPanel Name="SaveRows"/>
        </StackPanel>
       </Border>
-      <TextBlock Text="Тема оформления" Margin="0,20,0,12" Foreground="{DynamicResource Muted}"/>
+      <TextBlock Text="{DynamicResource Ui44}" Margin="0,20,0,12" Foreground="{DynamicResource Muted}"/>
       <UniformGrid Columns="3">
-       <RadioButton Name="Theme0" Style="{StaticResource SceneChoice}" Tag="{StaticResource PalmsArt}" Content="Пальмы" Margin="0,0,8,0">
+       <RadioButton Name="Theme0" Style="{StaticResource SceneChoice}" Tag="{StaticResource PalmsArt}" Content="{DynamicResource Ui45}" Margin="0,0,8,0">
         <RadioButton.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,.6"><GradientStop Color="#382058"/><GradientStop Color="#B64177" Offset="1"/></LinearGradientBrush></RadioButton.Background>
        </RadioButton>
-       <RadioButton Name="Theme1" Style="{StaticResource SceneChoice}" Tag="{StaticResource CoastArt}" Content="Ночной берег" Margin="4,0">
+       <RadioButton Name="Theme1" Style="{StaticResource SceneChoice}" Tag="{StaticResource CoastArt}" Content="{DynamicResource Ui46}" Margin="4,0">
         <RadioButton.Background><LinearGradientBrush StartPoint="0,0" EndPoint=".4,1"><GradientStop Color="#10284E"/><GradientStop Color="#276690" Offset="1"/></LinearGradientBrush></RadioButton.Background>
        </RadioButton>
-       <RadioButton Name="Theme2" Style="{StaticResource SceneChoice}" Tag="{StaticResource RoadArt}" Content="Шоссе" Margin="8,0,0,0">
+       <RadioButton Name="Theme2" Style="{StaticResource SceneChoice}" Tag="{StaticResource RoadArt}" Content="{DynamicResource Ui47}" Margin="8,0,0,0">
         <RadioButton.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#813847"/><GradientStop Color="#EF914C" Offset="1"/></LinearGradientBrush></RadioButton.Background>
        </RadioButton>
       </UniformGrid>
       <DockPanel Margin="0,20,0,0">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-         <Button Name="ShortIntro" Content="3 секунды" MinWidth="112" Margin="0,0,8,0"/>
-         <Button Name="LongIntro" Content="5 секунд" MinWidth="112"/>
+         <Button Name="ShortIntro" Content="{DynamicResource Ui48}" MinWidth="112" Margin="0,0,8,0"/>
+         <Button Name="LongIntro" Content="{DynamicResource Ui49}" MinWidth="112"/>
         </StackPanel>
         <StackPanel VerticalAlignment="Center">
-         <TextBlock Text="Длительность заставки" FontSize="16"/>
-         <TextBlock Text="Нажми для просмотра со звуком" FontSize="14" Foreground="{DynamicResource Muted}"/>
+         <TextBlock Text="{DynamicResource Ui50}" FontSize="16"/>
+         <TextBlock Text="{DynamicResource Ui51}" FontSize="14" Foreground="{DynamicResource Muted}"/>
         </StackPanel>
        </DockPanel>
-       <CheckBox Name="AutoStart" Foreground="White" VerticalContentAlignment="Center" Margin="0,24,0,8" Content="Открывать GTA VI Hub при входе в Windows"/>
-      <CheckBox Name="SkipIntro" Foreground="White" VerticalContentAlignment="Center" Content="Пропускать заставку хаба и звук запуска"/>
+       <CheckBox Name="AutoStart" Foreground="White" VerticalContentAlignment="Center" Margin="0,24,0,8" Content="{DynamicResource Ui52}"/>
+      <CheckBox Name="SkipIntro" Foreground="White" VerticalContentAlignment="Center" Content="{DynamicResource Ui53}"/>
      </StackPanel>
     </ScrollViewer>
    </DockPanel>
@@ -371,13 +385,13 @@
    <DockPanel>
     <TextBlock DockPanel.Dock="Top" Name="NotesTitle" FontSize="22" FontWeight="Medium" Margin="0,0,0,16"/>
     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,16">
-     <Button Name="Russian" Content="По-русски" Margin="0,0,12,0"/>
-     <Button Name="Original" Content="Оригинал" Margin="0,0,12,0"/>
-     <Button Name="Translate" Content="Перевести" ToolTip="Перевод публичных заметок через Google, при сбое — MyMemory"/>
+     <Button Name="Russian" Content="{DynamicResource Ui54}" Margin="0,0,12,0"/>
+     <Button Name="Original" Content="{DynamicResource Ui55}" Margin="0,0,12,0"/>
+     <Button Name="Translate" Content="{DynamicResource Ui56}" ToolTip="{DynamicResource Ui57}"/>
     </StackPanel>
     <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
-     <Button Name="Back" Content="Закрыть"/>
-     <Button Name="ConfirmUpdate" Content="Установить обновление" Margin="12,0,0,0" Background="{DynamicResource Sunset}" Foreground="{DynamicResource Ink}"/>
+     <Button Name="Back" Content="{DynamicResource Ui58}"/>
+     <Button Name="ConfirmUpdate" Content="{DynamicResource Ui59}" Margin="12,0,0,0" Background="{DynamicResource Sunset}" Foreground="{DynamicResource Ink}"/>
     </StackPanel>
     <TextBox Name="NotesText" Background="{DynamicResource Panel}" Padding="16" BorderThickness="0" Foreground="{DynamicResource TextColor}" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" FontSize="16" FontFamily="Bahnschrift, Segoe UI" TextBlock.LineHeight="25"/>
    </DockPanel>
@@ -411,12 +425,12 @@
          <TextBlock Name="DialogSubject" Foreground="{DynamicResource Accent}" FontWeight="Medium" FontSize="17" VerticalAlignment="Center" TextWrapping="Wrap"/>
         </DockPanel>
        </Border>
-       <CheckBox Name="RestoreLocal" Visibility="Collapsed" Foreground="{DynamicResource TextColor}" Content="Вернуть прогресс до подключения"/>
+       <CheckBox Name="RestoreLocal" Visibility="Collapsed" Foreground="{DynamicResource TextColor}" Content="{DynamicResource Ui60}"/>
        <TextBlock Name="DialogMessage" TextWrapping="Wrap" Foreground="{DynamicResource TextColor}" FontSize="16" LineHeight="24"/>
       </StackPanel>
      </ScrollViewer>
      <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,0,0">
-      <Button Name="DialogCancel" Content="Отмена" MinWidth="100" Margin="0,0,8,0"/>
+      <Button Name="DialogCancel" Content="{DynamicResource Ui37}" MinWidth="100" Margin="0,0,8,0"/>
       <Button Name="DialogAccept" MinWidth="112" Background="{DynamicResource Accent}" Foreground="{DynamicResource Ink}"/>
      </StackPanel>
     </Grid>

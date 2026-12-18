@@ -28,7 +28,7 @@ public partial class Main
         };
     }
 
-    Task<bool> Prompt(string title,string message,string? action=null,Entry? entry=null,bool restore=false,string cancelLabel="Отмена")
+    Task<bool> Prompt(string title,string message,string? action=null,Entry? entry=null,bool restore=false,string? cancelLabel=null)
     {
         if(pendingDialog!=null)return Task.FromResult(false);
         var completion=new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -41,9 +41,9 @@ public partial class Main
         RestoreLocal.Visibility=restore?Visibility.Visible:Visibility.Collapsed;
         RestoreLocal.IsChecked=false;
         DialogMessage.Text=message;
-        DialogCancel.Content=cancelLabel;
+        DialogCancel.Content=cancelLabel??L.T("Отмена","Cancel");
         DialogCancel.Visibility=action==null?Visibility.Collapsed:Visibility.Visible;
-        DialogAccept.Content=action??"Закрыть";
+        DialogAccept.Content=action??L.T("Закрыть","Close");
         HubBody.IsEnabled=false;
         DialogLayer.Visibility=Visibility.Visible;
         DialogScroll.ScrollToHome();

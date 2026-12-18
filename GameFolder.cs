@@ -28,11 +28,11 @@ public partial class Main
 
     async Task<string?> ChooseGame()
     {
-        var picker=new Microsoft.Win32.OpenFolderDialog { Title="Папка с "+Port.GameName,
+        var picker=new Microsoft.Win32.OpenFolderDialog { Title=L.T("Папка с ","Folder containing ")+Port.GameName,
             InitialDirectory=Port.ValidGame(Port.Game)?Port.Game!:Port.Root };
         while(picker.ShowDialog(this)==true) {
             if(Port.ValidGame(picker.FolderName))return picker.FolderName;
-            await Prompt("Игра не найдена","Выбери папку, где лежит "+Port.GameName+".");
+            await Prompt(L.T("Игра не найдена","Game not found"),L.T("Выбери папку, где лежит ","Select the folder containing ")+Port.GameName+".");
         }
         return null;
     }
@@ -40,7 +40,7 @@ public partial class Main
     async Task<bool> EnsureGame()
     {
         if(Port.ValidGame(Port.Game))return true;
-        if(!await Prompt("Где установлена игра?","Выбери папку с "+Port.GameName+". Хаб запомнит её для Darner и MiniXS. Изменить путь можно в настройках.","Выбрать папку"))return false;
+        if(!await Prompt(L.T("Где установлена игра?","Where is the game installed?"),L.T("Выбери папку с ","Choose the folder containing ")+Port.GameName+L.T(". Хаб запомнит её для Darner и MiniXS. Изменить путь можно в настройках.",". The hub remembers it for Darner and MiniXS. You can change it in Settings."),L.T("Выбрать папку","Select folder")))return false;
         if(await ChooseGame() is not string path)return false;
         try {
             var next=preferences with { GameFolder=path };
@@ -50,7 +50,7 @@ public partial class Main
             Port.Game=path;
             ReadLinks(null);
             return true;
-        } catch(Exception e){await Prompt("Ошибка сохранения",e.Message);return false;}
+        } catch(Exception e){await Prompt(L.T("Ошибка сохранения","Could not save"),e.Message);return false;}
     }
 
     internal async Task StartupCheck()
@@ -69,7 +69,7 @@ public partial class Main
     internal static ProcessStartInfo DirectStart(string target)
     {
         var info=new ProcessStartInfo(target){ UseShellExecute=false,WorkingDirectory=Path.GetDirectoryName(target)! };
-        if(!Port.ValidGame(Port.Game))throw new IOException("Выбери папку игры в настройках.");
+        if(!Port.ValidGame(Port.Game))throw new IOException(L.T("Выбери папку игры в настройках.","Select the game folder in Settings."));
         if(Path.GetFileName(target).Equals("MiniXS.exe",StringComparison.OrdinalIgnoreCase)) {
             info.ArgumentList.Add("play");
             info.ArgumentList.Add(Path.Combine(Port.Game!,Port.GameName));

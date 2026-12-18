@@ -48,6 +48,15 @@
 
 В версиях до 1.1.2 закройте хаб и распакуйте ZIP поверх предыдущей версии вручную.
 
+## Управление сборкой
+
+Выберите сборку и нажмите **Управление**. Время считается по процессу, пока открыт хаб, включая загрузку и паузы. Запуски, последнее время старта и длительность хранятся локально в sessions.json по имени ярлыка. Для пользовательских ярлыков может учитываться время оболочки.
+
+- Перед запуском сборки из каталога хаб копирует saves и storage в **Hub Auto Saves** рядом с папкой хаба и проверяет SHA-256. Хранятся пять последних копий для каждого источника. Подключённые сборки используют общую историю. Если сделать копию не удалось, хаб спрашивает, запускать ли без неё.
+- Откат доступен после обновления сборки через хаб 1.1.8 или новее. Закройте игру и лаунчеры. Если файлы изменены вручную, хаб отменит откат.
+- Отметьте нужные кэши, журналы и архивы и проверьте пути перед удалением. Кэш придётся собрать заново. Удаление архива исключает откат к этой версии. Старые архивы из одного EXE Darner и MiniXS доступны только для очистки.
+- Чтобы сменить язык, откройте настройки, переключите **English** и сохраните. По умолчанию хаб использует русский для русской локали Windows и английский для остальных.
+
 ## Общие сохранения
 
 Закройте игру и лаунчеры. В настройках хаба выберите **Общие сохранения**. Нажмите **Сделать общей** у сборки с нужным прогрессом, затем **Подключить** у каждой из остальных. Если общая папка уже есть, сначала проверьте число слотов. Наведите курсор на строку, чтобы увидеть путь.
@@ -95,7 +104,7 @@ dotnet publish .\Launch.csproj -c Release -o ..\Hub
 
 ## Свои ярлыки
 
-Нажмите **Добавить сборку** и выберите файл EXE, CMD, BAT или ярлык LNK. Хаб хранит ярлыки рядом со своим EXE. Кнопка **Убрать из списка** перемещает ярлык в папку Removed. Файлы сборки и сохранения остаются на месте.
+Нажмите **Добавить сборку** и выберите файл EXE, CMD, BAT или ярлык LNK. Хаб хранит ярлыки рядом со своим EXE. Кнопка **Управление → Убрать из списка** перемещает ярлык в папку Removed. Файлы сборки и сохранения остаются на месте.
 
 ## Проверка обновлений
 
@@ -114,6 +123,17 @@ Vodka-v0.7.7/vodka.exe
 Ярлыки из других папок тоже можно запускать. Проверка обновлений зависит от пути, распознавания версии и доступности сторонних серверов. Перед обновлением можно посмотреть список изменений. По запросу на перевод текст изменений отправляется в Google Translate или MyMemory.
 
 Игры, сторонние сборки и сохранения в репозиторий не входят.
+
+## English quick start
+
+[Download the Windows x64 ZIP](https://github.com/gand0shka/GTA-VI-Hub/releases/latest/download/GTA-VI-Hub-win-x64.zip), extract it to a writable folder outside the game directory and run **GTA VI Hub.exe**. To switch languages, open Settings, toggle **English** and save. Choose **Catalog** to install a build or **Add build** to use an existing shortcut. Release notes are shown in their original language by default in English mode.
+
+Select a build and open **Manage** to see launch counts, last launch and process time while the hub is open. Loading screens and pauses count. Custom shortcuts may track the launcher. Stats stay in sessions.json on your PC.
+
+- The hub keeps five verified pre-launch backups per save location for supported builds in **Hub Auto Saves** beside the hub folder. Linked saves share one history.
+- Close games and launchers before rollback or cleanup. Rollback requires a verified archive from a build update made with Hub 1.1.8 or later.
+- Review paths before deleting anything. Caches will rebuild and deleted versions cannot be restored from the hub.
+- To enable shared saves, go to Settings, select **Use as shared** on the build with your progress, then **Link** the others. Slots are replaced, not merged. Play one build at a time.
 
 ## Форки и лицензия
 

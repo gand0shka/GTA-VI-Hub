@@ -16,7 +16,7 @@ namespace Launch;
 
 public partial class Main
 {
-    internal record Preferences(int Theme=0,bool SkipIntro=false,int IntroSeconds=3,string? GameFolder=null);
+    internal record Preferences(int Theme=0,bool SkipIntro=false,int IntroSeconds=3,string? GameFolder=null,string? Language=null);
     internal Preferences preferences=new();
     readonly string config=Path.Combine(Port.Folder,"hub-settings.json");
     readonly string startup=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup),"GTA VI Hub.lnk");
@@ -73,6 +73,7 @@ public partial class Main
             if(File.Exists(config) && JsonSerializer.Deserialize<Preferences>(File.ReadAllText(config)) is { Theme: >=0 and <=2 } saved)
                 preferences=saved;
         } catch(Exception e) when(e is IOException or JsonException or UnauthorizedAccessException) { }
+        SetLanguage(preferences.Language);
         Theme(preferences.Theme);
         ChooseDuration(preferences.IntroSeconds);
 
@@ -119,17 +120,18 @@ public partial class Main
     {
         translation?.Cancel(); translation=null;
         if(SettingsPane.IsVisible) Theme(preferences.Theme);
-        CatalogPane.Visibility=SettingsPane.Visibility=NotesPane.Visibility=Visibility.Collapsed;
+        ManagePane.Visibility=CatalogPane.Visibility=SettingsPane.Visibility=NotesPane.Visibility=Visibility.Collapsed;
         Library.IsEnabled=true;
         Options.Focus();
     }
     async void SavePreferences()
     {
         try {
-            string? game=GamePath.Text=="Не выбрана"?null:GamePath.Text;
+            string? game=GamePath.Text==L.T("Не выбрана","Not selected")?null:GamePath.Text;
             var changed=game!=Port.Game;
-            if(changed && !Port.ValidGame(game))throw new IOException("В папке нет "+Port.GameName);
-            var next=new Preferences(preview,SkipIntro.IsChecked==true,introSeconds,game);
+            if(changed && !Port.ValidGame(game))throw new IOException(L.T("В папке нет ","Folder does not contain ")+Port.GameName);
+            var next=new Preferences(preview,SkipIntro.IsChecked==true,introSeconds,game,English.IsChecked==true?"en":"ru");
+            bool languageChanged=L.En!=(English.IsChecked==true);
             File.WriteAllText(config+".tmp",JsonSerializer.Serialize(next));
             if(AutoStart.IsChecked==true) {
                 dynamic shortcut=shell.CreateShortcut(startup);
@@ -139,7 +141,7 @@ public partial class Main
             } else if(File.Exists(startup)) {
                 dynamic shortcut=shell.CreateShortcut(startup);
                 if(!string.Equals((string)shortcut.TargetPath,Environment.ProcessPath,StringComparison.OrdinalIgnoreCase))
-                    throw new IOException("Ярлык автозапуска ведёт к другому приложению.");
+                    throw new IOException(L.T("Ярлык автозапуска ведёт к другому приложению.","Startup shortcut points to another app."));
                 File.Delete(startup);
             }
             File.Move(config+".tmp",config,true);
@@ -147,8 +149,16 @@ public partial class Main
             Port.Game=game;
             SyncDesktopIcon();
             ClosePanel();
-            if(changed){ReadLinks(null);await Check();}
-        } catch(Exception e){_=Prompt("Ошибка сохранения",e.Message);}
+            if(languageChanged){
+                SetLanguage(next.Language);
+                HubState.Text=available==null?"":available.Tag;
+                HubUpdate.Content=available==null?L.T("Проверить","Check"):L.T("Обновить хаб","Update hub");
+                Options.ToolTip=L.T("Настройки","Settings");
+                LabLabel.ToolTip=LabHint();
+                OrderEntries();
+            }
+            if(changed||languageChanged){ReadLinks(Selected?.Path);await Check();}
+        } catch(Exception e){_=Prompt(L.T("Ошибка сохранения","Could not save"),e.Message);}
     }
 
     static readonly Dictionary<string,string> Summaries=new() {
@@ -178,12 +188,12 @@ public partial class Main
     {
         if(Selected is not {Latest:Release release,Port:Port port} item || checking || installing) return;
         var key=port.Name+" "+release.Tag;
-        NotesTitle.Text="Что нового  ·  "+key;
+        NotesTitle.Text=L.T("Что нового  ·  ","What's new  ·  ")+key;
         source=release.Notes.Trim();
-        if(source.Length==0) source="Автор не опубликовал описание релиза.";
+        if(source.Length==0) source=L.T("Автор не опубликовал описание релиза.","No release notes from the author.");
         summary=Summaries.GetValueOrDefault(key,"");
         Russian.Visibility=summary.Length>0?Visibility.Visible:Visibility.Collapsed;
-        Russian.Content="Кратко на русском";
+        Russian.Content=L.T("Кратко на русском","Russian summary");
         var hash=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(key+"\n"+source)));
         cachePath=Path.Combine(Port.Folder,"translations",hash+".ru.txt");
         full="";
@@ -192,11 +202,11 @@ public partial class Main
             full=DarnerRu+(suffix<0?"":"\n\n"+source[suffix..]);
         } else try { if(File.Exists(cachePath)) full=File.ReadAllText(cachePath); } catch(Exception e) when(e is IOException or UnauthorizedAccessException){}
         Translate.IsEnabled=release.Notes.Length>0;
-        Translate.Content="Перевести полностью";
+        Translate.Content=L.T("Перевести полностью","Translate to Russian");
         ConfirmUpdate.Visibility=item.Next!=null?Visibility.Visible:Visibility.Collapsed;
         Library.IsEnabled=false;
         NotesPane.Visibility=Visibility.Visible;
-        ShowText(summary.Length>0?summary:source);
+        ShowText(!L.En && summary.Length>0?summary:source);
         Back.Focus();
     }
     void ShowText(string value)
@@ -225,7 +235,7 @@ public partial class Main
         using var request=new CancellationTokenSource();
         translation=request;
         Translate.IsEnabled=false;
-        Translate.Content="Перевожу…";
+        Translate.Content=L.T("Перевожу…","Translating…");
         try {
             var output=new StringBuilder();
             bool backup=false;
@@ -263,22 +273,23 @@ public partial class Main
             }catch(Exception e) when(e is IOException or UnauthorizedAccessException){}
         } catch(Exception) when(request.IsCancellationRequested) {
         } catch(Exception) {
-            ShowText("Не удалось получить полный перевод. Попробуй позже.\n\n"+(summary.Length>0?summary:source));
+            ShowText(L.T("Не удалось получить полный перевод. Попробуй позже.\n\n","Full translation unavailable. Try again later.\n\n")+(summary.Length>0?summary:source));
         } finally {
             if(translation==request) {
                 translation=null;
                 Translate.IsEnabled=true;
-                Translate.Content="Перевести полностью";
+                Translate.Content=L.T("Перевести полностью","Translate to Russian");
             }
         }
     }
     int clicks;
     void OpenSettings()
     {
+        English.IsChecked=L.En;
         clicks=0;
         ChooseDuration(preferences.IntroSeconds);
         RefreshSaves();
-        GamePath.Text=Port.Game??"Не выбрана";
+        GamePath.Text=Port.Game??L.T("Не выбрана","Not selected");
         SkipIntro.IsChecked=preferences.SkipIntro;
         AutoStart.IsChecked=File.Exists(startup);
         Library.IsEnabled=false;
