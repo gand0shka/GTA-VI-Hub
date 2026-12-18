@@ -204,7 +204,7 @@
     <TextBlock Text="Сборки" FontWeight="Medium" FontSize="22"/>
     <TextBlock Name="CountLabel" Margin="12,0" VerticalAlignment="Center" Foreground="{DynamicResource Muted}"/>
    </StackPanel>
-   <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"><Button Name="Refresh" Margin="0,0,8,0" VerticalAlignment="Center" Content="Проверить обновления" />
+   <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"><Button Name="Catalog" Content="Каталог" Margin="0,0,8,0" Background="{DynamicResource Accent}" Foreground="{DynamicResource Ink}"/><Button Name="Refresh" Margin="0,0,8,0" VerticalAlignment="Center" Content="Проверить версии" />
    <Button Name="AddBuild" MinWidth="168" Margin="0,0,8,0" Content="Добавить сборку"/><Button Name="Options" Content="&#xE713;" FontFamily="Segoe MDL2 Assets" Width="40" Height="40" Padding="0" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="Настройки" AutomationProperties.Name="Настройки"/>
    </StackPanel>
   </Grid>
@@ -268,7 +268,7 @@
     </ListBox>
    </Border>
   </Border>
-  <TextBlock Grid.Row="1" Name="Empty" Text="Добавь первую сборку" Foreground="{DynamicResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+  <TextBlock Grid.Row="1" Name="Empty" Text="Выбери сборку в каталоге или добавь свой файл" Foreground="{DynamicResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
   <Grid Grid.Row="2" Margin="24,0,24,0">
    <TextBlock Name="Info" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Muted}" VerticalAlignment="Top" Margin="0,8" FontSize="14"/>
    <Grid Margin="0,24,0,0">
@@ -278,6 +278,18 @@
    <Button Name="Launch" HorizontalAlignment="Right" VerticalAlignment="Center" Background="{DynamicResource Sunset}" Foreground="{DynamicResource Ink}" Width="154" Height="44" Content="Запустить" IsDefault="True"/></Grid>
   </Grid>
   </Grid>
+  <Border Name="CatalogPane" Grid.RowSpan="4" Visibility="Collapsed" Background="{DynamicResource Base}" Padding="24" KeyboardNavigation.TabNavigation="Cycle">
+   <DockPanel>
+    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,18">
+     <Button Name="CatalogBack" DockPanel.Dock="Right" Content="Назад"/>
+     <TextBlock Text="Каталог сборок" FontSize="23" FontWeight="Medium" VerticalAlignment="Center"/>
+    </DockPanel>
+    <TextBlock DockPanel.Dock="Bottom" Name="CatalogStatus" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,12,0,0"/>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+     <StackPanel Name="CatalogRows"/>
+    </ScrollViewer>
+   </DockPanel>
+  </Border>
   <Border Name="SettingsPane" Grid.Row="1" Grid.RowSpan="3" Background="{Binding Background, ElementName=HubWindow}" Visibility="Collapsed" Padding="26,16" KeyboardNavigation.TabNavigation="Cycle">
    <DockPanel>
     <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,6">
@@ -371,8 +383,3 @@
   </Grid>
  </Grid>
 </Window>
-
-
-
-
-

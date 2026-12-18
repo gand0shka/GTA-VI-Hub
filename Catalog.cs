@@ -1,0 +1,143 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+
+namespace Launch;
+
+public partial class Main
+{
+    CancellationTokenSource? activeDownload;
+
+    void InitCatalog()
+    {
+        Catalog.Click+=(_,_)=>{
+            Library.IsEnabled=false;
+            CatalogPane.Visibility=Visibility.Visible;
+            FillCatalog();
+            CatalogBack.Focus();
+        };
+        CatalogBack.Click+=(_,_)=>{
+            if(activeDownload!=null) activeDownload.Cancel();
+            else if(!installing) ClosePanel();
+        };
+    }
+
+    void FillCatalog()
+    {
+        CatalogRows.Children.Clear();
+        CatalogStatus.Text="Сборки устанавливаются рядом с папкой хаба. Игровые файлы в загрузку не входят.";
+        foreach(var port in Port.All) {
+            var present=File.Exists(port.Exe);
+            var linked=present && items.Any(i=>i.Port==port && File.Exists(i.Target));
+            var action=new Button {
+                Content=linked?"В библиотеке":present?"Добавить в хаб":"Скачать",
+                IsEnabled=!linked, MinWidth=148, VerticalAlignment=VerticalAlignment.Center
+            };
+            var row=new DockPanel();
+            DockPanel.SetDock(action,Dock.Right);
+            row.Children.Add(action);
+            var text=new StackPanel { Margin=new Thickness(0,0,12,0) };
+            var title=new TextBlock { Text=port.Name, FontSize=20, FontWeight=FontWeights.Medium };
+            title.SetResourceReference(TextBlock.ForegroundProperty,"Accent");
+            text.Children.Add(title);
+            var source=port.Github?"GitHub":port.Repo.StartsWith("github/")?"Зеркало GTA HUB":"GTA HUB";
+            var detail=new TextBlock { TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,6,0,0) };
+            detail.SetResourceReference(TextBlock.ForegroundProperty,"Muted");
+            text.Children.Add(detail);
+            row.Children.Add(text);
+            var border=new Border { Child=row, Padding=new Thickness(18), Margin=new Thickness(0,0,0,8), CornerRadius=new CornerRadius(10) };
+            border.SetResourceReference(BackgroundProperty,"Panel");
+            CatalogRows.Children.Add(border);
+            if(present) {
+                detail.Text=source+" · Уже установлена";
+                action.Click+=async (_,_)=>await GetBuild(port,null);
+            } else {
+                action.IsEnabled=false;
+                detail.Text=source+" · Проверяю версию…";
+                _=LoadRelease();
+            }
+            async Task LoadRelease()
+            {
+                action.IsEnabled=false;
+                action.Click-=Retry;
+                try {
+                    var release=await port.Latest(null);
+                    detail.Text=$"{source} · {release.Tag} · {release.Size/1048576d:F1} МБ";
+                    action.Content="Скачать";
+                    action.Click+=async (_,_)=>await GetBuild(port,release);
+                } catch(Exception e) {
+                    detail.Text=source+" · "+(e is OperationCanceledException?"Время ожидания истекло":e.GetBaseException().Message);
+                    action.Content="Повторить";
+                    action.Click+=Retry;
+                }
+                action.IsEnabled=true;
+            }
+            void Retry(object sender,RoutedEventArgs e)=>_=LoadRelease();
+        }
+    }
+
+    async Task GetBuild(Port port,Release? release)
+    {
+        if(installing || checking)return;
+        if(release!=null && !await Prompt("Скачать "+port.Name+"?",
+            $"{release.Tag} · {release.Size/1048576d:F1} МБ\n{release.Url.Host} / {port.Repo}\n\nПапка установки\n{port.DirectoryPath}\n\nХаб проверит SHA-256 и добавит ярлык. Сборка не запустится автоматически.","Скачать"))return;
+        installing=true;
+        State();
+        CatalogRows.IsEnabled=false;
+        var stage=Path.Combine(Port.Root,".hub-"+Guid.NewGuid().ToString("N"));
+        bool added=false;
+        try {
+            if(release!=null) {
+                if(Path.Exists(port.DirectoryPath))
+                    throw new IOException("Папка уже занята. Чтобы сохранить её содержимое, выбери существующий EXE через «Добавить сборку» или переименуй папку.");
+                Directory.CreateDirectory(stage);
+                var package=Path.Combine(stage,port.Asset);
+                using var cancel=new CancellationTokenSource();
+                activeDownload=cancel;
+                CatalogBack.Content="Отменить";
+                CatalogStatus.Text="Подключаюсь к "+release.Url.Host+"…";
+                await port.Download(release,package,new Progress<string>(s=>{
+                    if(activeDownload==cancel) CatalogStatus.Text=s;
+                }),cancel.Token);
+                cancel.Token.ThrowIfCancellationRequested();
+                activeDownload=null;
+                CatalogBack.IsEnabled=false;
+                CatalogStatus.Text="Проверяю файлы и устанавливаю "+port.Name+"…";
+                await Task.Run(()=>port.InstallNew(package,release,stage));
+            }
+            if(!File.Exists(port.Exe)) throw new FileNotFoundException("Файл сборки не найден.",port.Exe);
+            string target=port.Name=="Vodka"?Path.Combine(port.DirectoryPath,"vodka-launcher.exe"):port.Exe;
+            if(!File.Exists(target))target=port.Exe;
+            var path=items.FirstOrDefault(i=>string.Equals(i.Target,target,StringComparison.OrdinalIgnoreCase))?.Path;
+            if(path==null) {
+                var name=target.EndsWith("vodka-launcher.exe")?"Vodka - Launcher":port.Name;
+                path=Path.Combine(Port.Folder,name+".lnk");
+                for(int n=2;Path.Exists(path);n++)path=Path.Combine(Port.Folder,$"{name} ({n}).lnk");
+                dynamic link=shell.CreateShortcut(path);
+                link.TargetPath=target;
+                link.WorkingDirectory=port.DirectoryPath;
+                link.Save();
+            }
+            ReadLinks(path);
+            ClosePanel();
+            added=true;
+        } catch(OperationCanceledException) when(activeDownload?.IsCancellationRequested==true) {
+            CatalogStatus.Text="Загрузка отменена";
+        } catch(Exception e) {
+            await Prompt("Ошибка установки",e.GetBaseException().Message);
+            FillCatalog();
+        } finally {
+            activeDownload=null;
+            try { if(Directory.Exists(stage))Directory.Delete(stage,true); } catch(IOException){} catch(UnauthorizedAccessException){}
+            CatalogRows.IsEnabled=CatalogBack.IsEnabled=true;
+            CatalogBack.Content="Назад";
+            installing=false;
+            State();
+        }
+        if(added)await Check();
+    }
+}

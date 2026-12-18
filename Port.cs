@@ -92,11 +92,12 @@ record Port(string Name, string Relative, string Repo, string Asset, string Orig
         if(!Regex.IsMatch(hash,"^[0-9a-fA-F]{64}$")) throw new InvalidDataException("Нет проверяемой SHA-256");
         return new(version,url,hash.ToUpperInvariant(),asset.GetProperty("size").GetInt64(),notes,tag);
     }
-    public async Task Download(Release release,string path,IProgress<string> progress)
+    public async Task Download(Release release,string path,IProgress<string> progress,System.Threading.CancellationToken cancel=default)
     {
         using var request=new HttpRequestMessage(HttpMethod.Get, release.Url);
         request.Headers.Accept.ParseAdd("application/octet-stream");
-        using var timeout=new System.Threading.CancellationTokenSource(TimeSpan.FromMinutes(8));
+        using var timeout=System.Threading.CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        timeout.CancelAfter(TimeSpan.FromMinutes(8));
         using var response=await Http.SendAsync(request,HttpCompletionOption.ResponseHeadersRead,timeout.Token);
         response.EnsureSuccessStatusCode();
         if(response.RequestMessage?.RequestUri?.Scheme!="https" || release.Size is <=0 or > 1073741824) throw new InvalidDataException("Проверь размер и источник");
@@ -115,10 +116,20 @@ record Port(string Name, string Relative, string Repo, string Asset, string Orig
         if(output.Position!=release.Size || Convert.ToHexString(hash.GetHashAndReset())!=release.Hash)
             throw new InvalidDataException("Ошибка проверки SHA-256");
     }
-    public void Apply(string package,Release release,Version current,string stage)
+    public void InstallNew(string package, Release release, string stage)
     {
-        if(Digest(package)!=release.Hash || Installed()!=current || release.Version<=current)
-            throw new InvalidDataException("Файлы изменились. Повтори проверку.");
+        if (Digest(package)!=release.Hash || new FileInfo(package).Length!=release.Size)
+            throw new InvalidDataException("Проверка загрузки не пройдена.");
+        var payload=Extract(package,stage).Payload;
+        string temp=Path.Combine(stage,"stamp");
+        File.WriteAllLines(temp,[release.Version.ToString(),Digest(Path.Combine(payload,Path.GetFileName(Exe)))]);
+        Directory.Move(payload,DirectoryPath);
+        try { File.Move(temp,Stamp,true); }
+        catch { Directory.Move(DirectoryPath,payload); throw; }
+    }
+
+    (string Payload,List<string> Keys) Extract(string package,string stage)
+    {
         var payload=Path.Combine(stage,"payload");
         Directory.CreateDirectory(payload);
         var keys=new List<string>();
@@ -127,7 +138,7 @@ record Port(string Name, string Relative, string Repo, string Asset, string Orig
             long total=0;
             foreach(var entry in zip.Entries) {
                 var key=entry.FullName.Replace('\\','/');
-                if(!Regex.IsMatch(key,@"^[\w. +\-/]+$") || key.Split('/').Any(s=>s==".."||s.TrimEnd(' ','.')!=s))
+                if(key.StartsWith("/") || key.Contains("//") || !Regex.IsMatch(key,@"^[\w. +\-/]+$") || key.Split('/').Any(s=>s==".."||s.TrimEnd(' ','.')!=s))
                     throw new InvalidDataException("Недопустимый путь ZIP");
                 if(entry.Name.Length==0) continue;
                 if(Name=="Foxhound" && key is not ("Foxhound.exe" or "victory.exe")) continue;
@@ -149,6 +160,13 @@ record Port(string Name, string Relative, string Repo, string Asset, string Orig
             keys.RemoveAll(x=>x.StartsWith("shader-replace/"));
             keys.Add("shader-replace");
         }
+        return (payload,keys);
+    }
+    public void Apply(string package,Release release,Version current,string stage)
+    {
+        if(Digest(package)!=release.Hash || Installed()!=current || release.Version<=current)
+            throw new InvalidDataException("Файлы изменились. Повтори проверку.");
+        var (payload,keys)=Extract(package,stage);
         foreach(var key in keys.Where(x=>x.EndsWith(".exe"))) {
             if(Process.GetProcessesByName(Path.GetFileNameWithoutExtension(key)).Length>0)
                 throw new IOException("Закрой "+key+" перед обновлением");

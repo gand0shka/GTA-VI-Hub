@@ -178,6 +178,7 @@ public partial class Main:Window
         InitDialogs();
         InitPanels();
         InitRadio();
+        InitCatalog();
         MaxHeight=SystemParameters.WorkArea.Height;
 
         Builds.SelectionChanged+=(_,_)=>{
@@ -192,7 +193,7 @@ public partial class Main:Window
         RemoveBuild.Click+=async (_,_)=>await Remove();
         Closing+=(_,e)=>{
             if(DialogLayer.IsVisible){ e.Cancel=true; FinishDialog(false); }
-            else if(installing){ e.Cancel=true; _=Prompt("Идёт обновление","Дождись завершения установки, затем закрой хаб."); }
+            else if(installing){ e.Cancel=true; _=Prompt("Идёт установка","Дождись завершения установки, затем закрой хаб."); }
         };
         ReadLinks(null);
     }
@@ -368,7 +369,7 @@ public partial class Main:Window
         Empty.Visibility=items.Count==0?Visibility.Visible:Visibility.Collapsed;
         Launch.IsEnabled=Selected!=null && !installing;
         RemoveBuild.IsEnabled=Selected!=null && !installing && !checking;
-        Refresh.IsEnabled=AddBuild.IsEnabled=!checking && !installing;
+        Catalog.IsEnabled=Refresh.IsEnabled=AddBuild.IsEnabled=!checking && !installing;
         UpdateBuild.ToolTip = installing ? "Идёт установка" : checking ? "Проверяю обновления…" :
             Selected == null ? "Выбери сборку" : Selected.Port == null ? "Для этой сборки источник обновлений не настроен" :
             Selected.Next != null ? $"Посмотреть изменения {Selected.Port.Name} {Selected.Next.Version}" : Selected.Detail;
@@ -506,8 +507,3 @@ public partial class Main:Window
         } catch(Exception e){await Prompt("Не удалось убрать сборку",e.Message,null,item);}
     }
 }
-
-
-
-
-

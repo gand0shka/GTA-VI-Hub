@@ -114,7 +114,7 @@ public partial class Main
         Original.Click+=(_,_)=>ShowText(source);
         Translate.Click+=async (_,_)=>await TranslateNotes();
         PreviewKeyDown+=(_,e)=>{
-            if(e.Key==Key.Escape && !Library.IsEnabled) {e.Handled=true; ClosePanel();}
+            if(e.Key==Key.Escape && !Library.IsEnabled && !installing && pendingDialog==null) {e.Handled=true; ClosePanel();}
         };
         Closed+=(_,_)=>translation?.Cancel();
     }
@@ -122,7 +122,7 @@ public partial class Main
     {
         translation?.Cancel(); translation=null;
         if(SettingsPane.IsVisible) Theme(preferences.Theme);
-        SettingsPane.Visibility=NotesPane.Visibility=Visibility.Collapsed;
+        CatalogPane.Visibility=SettingsPane.Visibility=NotesPane.Visibility=Visibility.Collapsed;
         Library.IsEnabled=true;
         Options.Focus();
     }
