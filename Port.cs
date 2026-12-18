@@ -17,7 +17,38 @@ record Port(string Name, string Relative, string Repo, string Asset, string Orig
 {
     internal static readonly string Folder = Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory);
     internal static readonly string Root = Directory.GetParent(Folder)!.FullName;
-    public string Exe => Path.Combine(Root, Relative);
+    internal const string GameName="game_scarlett_master.exe";
+    internal static string? Game;
+    internal static bool ValidGame(string? folder) => !string.IsNullOrWhiteSpace(folder)
+        && Path.IsPathFullyQualified(folder) && File.Exists(Path.Combine(folder,GameName));
+    internal bool InGame => Name=="Darner" && Game!=null;
+    internal string? DetectedExe;
+    public string Exe => InGame ? Path.Combine(Game!,Asset) : DetectedExe??Path.Combine(Root,Relative);
+    internal static void DetectPorts()
+    {
+        foreach(var port in All.Where(p=>p.Name is "Foxhound" or "Vodka")) {
+            port.DetectedExe=null;
+            if(File.Exists(port.Exe))continue;
+            try {
+                var files=Directory.EnumerateDirectories(Root,port.Name+"*")
+                    .Where(dir=>Path.GetFileName(dir).Equals(port.Name,StringComparison.OrdinalIgnoreCase)
+                        || Regex.IsMatch(Path.GetFileName(dir),"^"+port.Name+@"-v[0-9.]+$",RegexOptions.IgnoreCase))
+                    .Select(dir=>Path.Combine(dir,Path.GetFileName(port.Relative))).Where(File.Exists).Take(2).ToArray();
+                if(files.Length==1)port.DetectedExe=files[0];
+            } catch(Exception e) when(e is IOException or UnauthorizedAccessException){Debug.WriteLine(e);}
+        }
+    }
+    internal string StageRoot => InGame ? DirectoryPath : Root;
+    internal void ValidateDestination()
+    {
+        if(Name=="Darner") {
+            if(!ValidGame(Game))throw new IOException("Выбери папку игры в настройках.");
+        } else if(Game!=null) {
+            var rel=Path.GetRelativePath(Game,DirectoryPath);
+            if(!Path.IsPathRooted(rel) && rel!=".." && !rel.StartsWith(@"..\"))
+                throw new IOException("Перенеси папку хаба за пределы папки игры.");
+        }
+    }
     public string DirectoryPath => Path.GetDirectoryName(Exe)!;
     public bool Github => Name=="Vodka";
     public static readonly Port[] All = {
@@ -120,15 +151,21 @@ record Port(string Name, string Relative, string Repo, string Asset, string Orig
     {
         if (Digest(package)!=release.Hash || new FileInfo(package).Length!=release.Size)
             throw new InvalidDataException("Проверка загрузки не пройдена.");
-        var payload=Extract(package,stage).Payload;
+        var payload=Extract(package,stage,true).Payload;
         string temp=Path.Combine(stage,"stamp");
         File.WriteAllLines(temp,[release.Version.ToString(),Digest(Path.Combine(payload,Path.GetFileName(Exe)))]);
-        Directory.Move(payload,DirectoryPath);
+        ValidateDestination();
+        if(InGame) File.Move(Path.Combine(payload,Asset),Exe);
+        else Directory.Move(payload,DirectoryPath);
         try { File.Move(temp,Stamp,true); }
-        catch { Directory.Move(DirectoryPath,payload); throw; }
+        catch {
+            if(InGame) File.Move(Exe,Path.Combine(payload,Asset));
+            else Directory.Move(DirectoryPath,payload);
+            throw;
+        }
     }
 
-    (string Payload,List<string> Keys) Extract(string package,string stage)
+    (string Payload,List<string> Keys) Extract(string package,string stage,bool first=false)
     {
         var payload=Path.Combine(stage,"payload");
         Directory.CreateDirectory(payload);
@@ -141,8 +178,9 @@ record Port(string Name, string Relative, string Repo, string Asset, string Orig
                 if(key.StartsWith("/") || key.Contains("//") || !Regex.IsMatch(key,@"^[\w. +\-/]+$") || key.Split('/').Any(s=>s==".."||s.TrimEnd(' ','.')!=s))
                     throw new InvalidDataException("Недопустимый путь ZIP");
                 if(entry.Name.Length==0) continue;
-                if(Name=="Foxhound" && key is not ("Foxhound.exe" or "victory.exe")) continue;
-                if(Name=="Vodka" && key is not ("vodka.exe" or "vodka-launcher.exe" or "SDL3.dll" or "CHANGELOG.md" or "README.md") && !key.StartsWith("shader-replace/")) continue;
+                bool extra=first && (key is "LICENSE" or "THIRD_PARTY_NOTICES.md" or "README.txt" || key.StartsWith("licenses/") || key.StartsWith("scripts/") || key.StartsWith("linux/"));
+                if(!extra && Name=="Foxhound" && key is not ("Foxhound.exe" or "victory.exe")) continue;
+                if(!extra && Name=="Vodka" && key is not ("vodka.exe" or "vodka-launcher.exe" or "SDL3.dll" or "CHANGELOG.md" or "README.md") && !key.StartsWith("shader-replace/")) continue;
                 if((total+=entry.Length)>1500000000) throw new InvalidDataException("Слишком большой архив");
                 var path=Path.Combine(payload,key);
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -164,6 +202,7 @@ record Port(string Name, string Relative, string Repo, string Asset, string Orig
     }
     public void Apply(string package,Release release,Version current,string stage)
     {
+        ValidateDestination();
         if(Digest(package)!=release.Hash || Installed()!=current || release.Version<=current)
             throw new InvalidDataException("Файлы изменились. Повтори проверку.");
         var (payload,keys)=Extract(package,stage);
@@ -171,7 +210,7 @@ record Port(string Name, string Relative, string Repo, string Asset, string Orig
             if(Process.GetProcessesByName(Path.GetFileNameWithoutExtension(key)).Length>0)
                 throw new IOException("Закрой "+key+" перед обновлением");
         }
-        var backup=Path.Combine(Root,"Archive - old builds",Name+" "+current+" "+DateTime.Now.ToString("yyyyMMdd-HHmmss-fff"));
+        var backup=Path.Combine(StageRoot,"Archive - old builds",Name+" "+current+" "+DateTime.Now.ToString("yyyyMMdd-HHmmss-fff"));
         Directory.CreateDirectory(backup);
         var undo=new Stack<Action>();
         void Move(string from,string to) {

@@ -26,6 +26,7 @@ record Entry(string Path,string Target,Port? Port,ImageSource Icon)
     public string Description => Port?.Name switch {
         "Darner" => "Запуск игры с сохранёнными настройками Darner. Нажми F1 в игре, чтобы изменить графику, DLSS, генерацию кадров и управление.",
         "Foxhound" => "Открывает Foxhound для выбора профиля консоли и подготовки шейдеров. Профиль игры загружается из папки сборки.",
+        "MiniXS" when Target.EndsWith(".exe",StringComparison.OrdinalIgnoreCase) => "Хаб передаст MiniXS путь к игре из настроек.",
         "MiniXS" when Target.EndsWith("Kerosene.cmd") => "Series X с трейнером Kerosene через ViceHook. Вывод 2560×1440, лимит 60 FPS, аппаратная трассировка выключена.",
         "MiniXS" when Target.EndsWith("Series S.cmd") => "Облегчённый профиль Series S. Вывод 2560×1440, лимит 60 FPS, аппаратная трассировка выключена.",
         "MiniXS" when Target.EndsWith(".cmd") => "Профиль Series X с повышенной детализацией. Вывод 2560×1440, лимит 60 FPS, аппаратная трассировка выключена.",
@@ -67,7 +68,7 @@ static class Program
             }
             var window=new Main();
             if(!window.preferences.SkipIntro) window.PrepareIntro();
-            window.Loaded+=async (_,_)=>await window.Check();
+            window.Loaded+=async (_,_)=>await window.StartupCheck();
             return app.Run(window);
         } catch(Exception e) {
             if(args.Contains("--check")) File.WriteAllText(Path.Combine(Port.Folder,"check.txt"),e.ToString());
@@ -177,6 +178,8 @@ public partial class Main:Window
         InitIntro();
         InitDialogs();
         InitPanels();
+        DetectGame();
+        Port.DetectPorts();
         InitRadio();
         InitCatalog();
         MaxHeight=SystemParameters.WorkArea.Height;
@@ -359,7 +362,7 @@ public partial class Main:Window
     }
     void State()
     {
-        Options.IsEnabled=!installing;
+        Options.IsEnabled=!installing && !checking;
         News.IsEnabled=Selected?.Latest!=null && !installing && !checking;
         CountLabel.Text=items.Count.ToString();
         DisplayStation(Builds.SelectedIndex);
@@ -367,7 +370,7 @@ public partial class Main:Window
         Radio.IsEnabled=items.Count>0 && !installing;
         PositionNeedle();
         Empty.Visibility=items.Count==0?Visibility.Visible:Visibility.Collapsed;
-        Launch.IsEnabled=Selected!=null && !installing;
+        Launch.IsEnabled=Selected!=null && !installing && (!checking || Port.ValidGame(Port.Game));
         RemoveBuild.IsEnabled=Selected!=null && !installing && !checking;
         Catalog.IsEnabled=Refresh.IsEnabled=AddBuild.IsEnabled=!checking && !installing;
         UpdateBuild.ToolTip = installing ? "Идёт установка" : checking ? "Проверяю обновления…" :
@@ -441,7 +444,7 @@ public partial class Main:Window
         if(Selected is not { Port:Port port, Next:Release release, Current:Version version } || installing || checking) return;
         if(!await Prompt("Обновить сборку?",$"Версия {version} → {release.Version} для всех профилей.\nИсточник — {release.Url.Host}\n\nПредыдущие файлы сохранятся в папке Archive - old builds.","Обновить",Selected)) return;
         var chosen=Selected.Path;
-        string stage=Path.Combine(Port.Folder,"update-"+Guid.NewGuid().ToString("N"));
+        string stage=Path.Combine(port.StageRoot,"update-"+Guid.NewGuid().ToString("N"));
         installing=true;
         State();
         try {
@@ -459,10 +462,19 @@ public partial class Main:Window
             await Check();
         }
     }
-    void Run()
+    async void Run()
     {
         if(Selected is not Entry item || installing) return;
-        try {Process.Start(new ProcessStartInfo(item.Path){UseShellExecute=true});}
+        try {
+            bool direct=Port.All.Any(p=>p.Name is "MiniXS" or "Darner" &&
+                (string.Equals(item.Target,p.Exe,StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(item.Target,Path.Combine(Port.Root,p.Relative),StringComparison.OrdinalIgnoreCase)));
+            if(direct && string.IsNullOrWhiteSpace((string?)shell.CreateShortcut(item.Path).Arguments)) {
+                if(checking && !Port.ValidGame(Port.Game))return;
+                if(!await EnsureGame())return;
+                Process.Start(DirectStart(item.Target));
+            } else Process.Start(new ProcessStartInfo(item.Path){UseShellExecute=true});
+        }
         catch(Exception ex){_=Prompt("Не удалось запустить сборку",ex.Message,null,item);}
     }
     async Task Add()

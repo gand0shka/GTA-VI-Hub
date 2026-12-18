@@ -29,7 +29,7 @@ public partial class Main
     void FillCatalog()
     {
         CatalogRows.Children.Clear();
-        CatalogStatus.Text="Сборки устанавливаются рядом с папкой хаба. Игровые файлы в загрузку не входят.";
+        CatalogStatus.Text="Darner устанавливается в папку игры. Остальные сборки — рядом с папкой хаба.";
         foreach(var port in Port.All) {
             var present=File.Exists(port.Exe);
             var linked=present && items.Any(i=>i.Port==port && File.Exists(i.Target));
@@ -48,6 +48,13 @@ public partial class Main
             var detail=new TextBlock { TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,6,0,0) };
             detail.SetResourceReference(TextBlock.ForegroundProperty,"Muted");
             text.Children.Add(detail);
+            string hint=port.Name switch {
+                "Darner" => Port.ValidGame(Port.Game)?Port.Game!:"Перед установкой выбери папку игры",
+                "MiniXS" => "Запуск с путём к игре из настроек хаба",
+                "Foxhound" => "Выбери Game folder в Foxhound. Профиль игры поставляется отдельно.",
+                _ => "В Vodka выбери папку на вкладке Play и проверь Runtimes."
+            };
+            text.Children.Add(new TextBlock {Text=hint,ToolTip=hint,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,4,0,0)});
             row.Children.Add(text);
             var border=new Border { Child=row, Padding=new Thickness(18), Margin=new Thickness(0,0,0,8), CornerRadius=new CornerRadius(10) };
             border.SetResourceReference(BackgroundProperty,"Panel");
@@ -83,16 +90,23 @@ public partial class Main
     async Task GetBuild(Port port,Release? release)
     {
         if(installing || checking)return;
+        if(port.Name is "Darner" or "MiniXS" && !Port.ValidGame(Port.Game)) {
+            if(!await EnsureGame())return;
+            FillCatalog();
+            if(File.Exists(port.Exe))release=null;
+            else if(release==null)return;
+        }
         if(release!=null && !await Prompt("Скачать "+port.Name+"?",
             $"{release.Tag} · {release.Size/1048576d:F1} МБ\n{release.Url.Host} / {port.Repo}\n\nПапка установки\n{port.DirectoryPath}\n\nХаб проверит SHA-256 и добавит ярлык. Сборка не запустится автоматически.","Скачать"))return;
         installing=true;
         State();
         CatalogRows.IsEnabled=false;
-        var stage=Path.Combine(Port.Root,".hub-"+Guid.NewGuid().ToString("N"));
+        var stage=Path.Combine(port.StageRoot,".hub-"+Guid.NewGuid().ToString("N"));
         bool added=false;
         try {
             if(release!=null) {
-                if(Path.Exists(port.DirectoryPath))
+                port.ValidateDestination();
+                if(Path.Exists(port.InGame?port.Exe:port.DirectoryPath))
                     throw new IOException("Папка уже занята. Чтобы сохранить её содержимое, выбери существующий EXE через «Добавить сборку» или переименуй папку.");
                 Directory.CreateDirectory(stage);
                 var package=Path.Combine(stage,port.Asset);
@@ -113,6 +127,18 @@ public partial class Main
             string target=port.Name=="Vodka"?Path.Combine(port.DirectoryPath,"vodka-launcher.exe"):port.Exe;
             if(!File.Exists(target))target=port.Exe;
             var path=items.FirstOrDefault(i=>string.Equals(i.Target,target,StringComparison.OrdinalIgnoreCase))?.Path;
+            if(path==null && port.InGame) {
+                var old=items.FirstOrDefault(i=>i.Label=="Darner" && string.Equals(i.Target,Path.Combine(Port.Root,port.Relative),StringComparison.OrdinalIgnoreCase));
+                if(old!=null) {
+                    dynamic legacy=shell.CreateShortcut(old.Path);
+                    if(string.IsNullOrEmpty((string?)legacy.Arguments)) {
+                        legacy.TargetPath=target;
+                        legacy.WorkingDirectory=port.DirectoryPath;
+                        legacy.Save();
+                        path=old.Path;
+                    }
+                }
+            }
             if(path==null) {
                 var name=target.EndsWith("vodka-launcher.exe")?"Vodka - Launcher":port.Name;
                 path=Path.Combine(Port.Folder,name+".lnk");

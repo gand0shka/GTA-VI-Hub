@@ -1,0 +1,75 @@
+using System;
+using System.IO;
+using System.Diagnostics;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Text.Json;
+
+namespace Launch;
+
+public partial class Main
+{
+    void DetectGame()
+    {
+        Port.Game=preferences.GameFolder;
+        if(Port.ValidGame(Port.Game))return;
+        foreach(var path in Directory.EnumerateFiles(Port.Folder,"*.lnk")) {
+            try {
+                string target=shell.CreateShortcut(path).TargetPath;
+                if(!Path.GetFileName(target).Equals("darner.exe",StringComparison.OrdinalIgnoreCase))continue;
+                var parent=Path.GetDirectoryName(target);
+                if(Port.ValidGame(parent)){ Port.Game=parent;return; }
+            } catch(Exception e){Debug.WriteLine(e);}
+        }
+        Port.Game=new[]{Port.Folder,Port.Root,Path.Combine(Port.Root,"Darner")}.FirstOrDefault(Port.ValidGame);
+    }
+
+    async Task<string?> ChooseGame()
+    {
+        var picker=new Microsoft.Win32.OpenFolderDialog { Title="Папка с "+Port.GameName,
+            InitialDirectory=Port.ValidGame(Port.Game)?Port.Game!:Port.Root };
+        while(picker.ShowDialog(this)==true) {
+            if(Port.ValidGame(picker.FolderName))return picker.FolderName;
+            await Prompt("Игра не найдена","Выбери папку, где лежит "+Port.GameName+".");
+        }
+        return null;
+    }
+
+    async Task<bool> EnsureGame()
+    {
+        if(Port.ValidGame(Port.Game))return true;
+        if(!await Prompt("Где установлена игра?","Выбери папку с "+Port.GameName+". Хаб запомнит её для Darner и MiniXS. Изменить путь можно в настройках.","Выбрать папку"))return false;
+        if(await ChooseGame() is not string path)return false;
+        try {
+            var next=preferences with { GameFolder=path };
+            File.WriteAllText(config+".tmp",JsonSerializer.Serialize(next));
+            File.Move(config+".tmp",config,true);
+            preferences=next;
+            Port.Game=path;
+            ReadLinks(null);
+            return true;
+        } catch(Exception e){await Prompt("Ошибка сохранения",e.Message);return false;}
+    }
+
+    internal async Task StartupCheck()
+    {
+        if(!Port.ValidGame(Port.Game)) {
+            while(Intro.IsVisible && IsLoaded)await Task.Delay(50);
+            if(!IsLoaded)return;
+            await EnsureGame();
+        }
+        await Check();
+    }
+
+    internal static ProcessStartInfo DirectStart(string target)
+    {
+        var info=new ProcessStartInfo(target){ UseShellExecute=false,WorkingDirectory=Path.GetDirectoryName(target)! };
+        if(!Port.ValidGame(Port.Game))throw new IOException("Выбери папку игры в настройках.");
+        if(Path.GetFileName(target).Equals("MiniXS.exe",StringComparison.OrdinalIgnoreCase)) {
+            info.ArgumentList.Add("play");
+            info.ArgumentList.Add(Path.Combine(Port.Game!,Port.GameName));
+            info.Environment["LARP_GAME_DIR"]=Port.Game;
+        } else info.Environment["DARNER_GAME_DIR"]=Port.Game;
+        return info;
+    }
+}

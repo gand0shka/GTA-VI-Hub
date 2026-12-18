@@ -299,6 +299,11 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
      <StackPanel>
       <TextBlock Text="Настройки" FontSize="24" FontWeight="Medium"/>
+      <DockPanel Margin="0,16,0,0">
+       <Button DockPanel.Dock="Right" Name="PickGame" Content="Выбрать папку" Margin="12,0,0,0"/>
+       <StackPanel><TextBlock Text="Папка игры" Foreground="{DynamicResource Muted}"/>
+        <TextBlock Name="GamePath" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/></StackPanel>
+      </DockPanel>
       <TextBlock Text="Тема оформления" Margin="0,20,0,12" Foreground="{DynamicResource Muted}"/>
       <UniformGrid Columns="3">
        <RadioButton Name="Theme0" Style="{StaticResource SceneChoice}" Tag="{StaticResource PalmsArt}" Content="Пальмы" Margin="0,0,8,0">
