@@ -208,7 +208,17 @@
    <Button Name="AddBuild" MinWidth="168" Margin="0,0,8,0" Content="Добавить сборку"/><Button Name="Options" Content="&#xE713;" FontFamily="Segoe MDL2 Assets" Width="40" Height="40" Padding="0" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="Настройки" AutomationProperties.Name="Настройки"/>
    </StackPanel>
   </Grid>
-  <Border Grid.Row="1" Margin="24,0" Background="#101315" BorderBrush="#373B3D" BorderThickness="1" CornerRadius="16">
+  <DockPanel Grid.Row="1" Margin="24,0,24,8" VerticalAlignment="Top" Name="SortBar">
+    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+     <Button Name="ByName" Height="32" Padding="10,0" Content="А–Я" ToolTip="По названию"/>
+     <Button Name="ByLab" Height="32" Padding="10,0" Margin="6,0,0,0" Content="Рейтинг" ToolTip="Оценка PortWatch Lab по убыванию"/>
+     <Button Name="ByFps" Height="32" Padding="10,0" Margin="6,0,0,0" Content="FPS" ToolTip="Средний FPS на эталонном ПК"/>
+     <Button Name="ByStability" Height="32" Padding="10,0" Margin="6,0,0,0" Content="Стабильность" ToolTip="Сначала меньше вылетов в час"/>
+     <Button Name="RefreshLab" Height="32" Padding="10,0" Margin="6,0,0,0" FontFamily="Segoe MDL2 Assets" Content="&#xE72C;" AutomationProperties.Name="Обновить PortWatch" ToolTip="Обновить PortWatch"/>
+    </StackPanel>
+    <TextBlock Name="LabLabel" VerticalAlignment="Center" FontSize="14" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Muted}" Margin="2,0,6,0"/>
+  </DockPanel>
+  <Border Grid.Row="1" Margin="24,40,24,0" Background="#101315" BorderBrush="#373B3D" BorderThickness="1" CornerRadius="16">
    <Border Padding="0,9">
     <ListBox Name="Builds" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.CanContentScroll="False" AutomationProperties.Name="Сборки">
      <ListBox.Template>
@@ -241,7 +251,10 @@
           <Grid.ColumnDefinitions><ColumnDefinition Width="20"/><ColumnDefinition Width="40"/><ColumnDefinition/><ColumnDefinition Width="184"/><ColumnDefinition Width="160"/></Grid.ColumnDefinitions>
           <Border Name="Tick" Height="6" Width="6" CornerRadius="3" HorizontalAlignment="Center" Background="{DynamicResource Accent}" Visibility="Hidden"/>
           <Image Grid.Column="1" Source="{Binding Icon}" Width="24" Height="24" HorizontalAlignment="Left" RenderOptions.BitmapScalingMode="HighQuality"/>
-          <TextBlock Grid.Column="2" Text="{Binding Name}" ToolTip="{Binding Target}" FontWeight="Medium" Foreground="#F6F5EE" FontSize="17" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+          <DockPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,6,0">
+           <TextBlock DockPanel.Dock="Right" Text="{Binding Metric}" Foreground="{DynamicResource Accent}" FontSize="13" VerticalAlignment="Center" ToolTip="{Binding StatsTip}" Margin="4,0,12,0"/>
+          <TextBlock Text="{Binding Name}" ToolTip="{Binding Target}" FontWeight="Medium" Foreground="#F6F5EE" FontSize="17" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+          </DockPanel>
           <TextBlock Grid.Column="3" Text="{Binding Variant}" Foreground="#BBC1C4" VerticalAlignment="Center" FontSize="14" TextTrimming="CharacterEllipsis"/>
           <Border Name="Display" Background="#111514" BorderBrush="#4B4C4D" BorderThickness="0,0,0,1" Grid.Column="4" Margin="0,8,16,8" Padding="8,0" CornerRadius="4">
            <TextBlock Text="{Binding Status}" Foreground="{Binding Tone}" FontFamily="Cascadia Mono" FontSize="13" VerticalAlignment="Center" TextAlignment="Right" ToolTip="{Binding Detail}" TextTrimming="CharacterEllipsis"/>

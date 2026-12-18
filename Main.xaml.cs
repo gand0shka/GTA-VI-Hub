@@ -19,6 +19,8 @@ record Entry(string Path,string Target,Port? Port,ImageSource Icon)
     public string Label => System.IO.Path.GetFileNameWithoutExtension(Path);
     public string Name => Label.Split(" - ",2)[0];
     public string Variant => (Label.Split(" - ",2).ElementAtOrDefault(1)??"").Replace("Series X with Kerosene","Series X + Kerosene").Replace("Launcher","Лаунчер");
+    public string Metric {get;set;}="";
+    public string StatsTip {get;set;}="";
     public string Status {get;set;} = Port==null?"Локальная":"Проверка…";
     public string Tone {get;set;}="#B9B2CA";
     public string Detail {get;set;}=Target;
@@ -191,6 +193,7 @@ public partial class Main:Window
         InitRadio();
         InitCatalog();
         InitHubUpdate();
+        InitRanking();
         BackupSaves.Click+=async (_,_)=>await SaveAction(null);
         MaxHeight=SystemParameters.WorkArea.Height;
 
@@ -361,6 +364,7 @@ public partial class Main:Window
             if(!File.Exists(source)) source=target;
             items.Add(new Entry(path,target,port,Logo(source,Path.GetFileNameWithoutExtension(path))));
         }
+        OrderEntries();
         Ticks.Children.Clear();
         foreach(var item in items)
             Ticks.Children.Add(new Border { Width=1, Height=14, Background=Brushes.Silver, ToolTip=item.Label });
@@ -372,6 +376,7 @@ public partial class Main:Window
     }
     void State()
     {
+        SortBar.IsEnabled=!installing && !checking && !labBusy;
         Options.IsEnabled=!installing && !checking;
         News.IsEnabled=Selected?.Latest!=null && !installing && !checking;
         CountLabel.Text=items.Count.ToString();
@@ -383,11 +388,12 @@ public partial class Main:Window
         Launch.IsEnabled=Selected!=null && !installing && (!checking || Port.ValidGame(Port.Game));
         RemoveBuild.IsEnabled=Selected!=null && !installing && !checking;
         Catalog.IsEnabled=Refresh.IsEnabled=AddBuild.IsEnabled=!checking && !installing;
+        if(labBusy)Options.IsEnabled=Refresh.IsEnabled=Catalog.IsEnabled=AddBuild.IsEnabled=RemoveBuild.IsEnabled=News.IsEnabled=false;
         UpdateBuild.ToolTip = installing ? "Идёт установка" : checking ? "Проверяю обновления…" :
             Selected == null ? "Выбери сборку" : Selected.Port == null ? "Для этой сборки источник обновлений не настроен" :
             Selected.Next != null ? $"Посмотреть изменения {Selected.Port.Name} {Selected.Next.Version}" : Selected.Detail;
         Builds.IsEnabled=!installing;
-        UpdateBuild.IsEnabled=Selected?.Next!=null && !checking && !installing;
+        UpdateBuild.IsEnabled=Selected?.Next!=null && !checking && !installing && !labBusy;
         if(!installing) {
             Info.Text=Selected?.Detail??(checking?"Проверяю обновления…":"");
             Info.ToolTip=Info.Text;
