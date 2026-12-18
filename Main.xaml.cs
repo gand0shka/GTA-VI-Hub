@@ -208,7 +208,13 @@ public partial class Main:Window
         Launch.Click+=(_,_)=>Run();
         Builds.MouseDoubleClick+=(_,e)=>{if(Builds.ContainerFromElement(e.OriginalSource as DependencyObject) is ListBoxItem) Run();};
         AddBuild.Click+=async (_,_)=>await Add();
-        RemoveBuild.Click+=async (_,_)=>await Remove();
+        Manage.Click+=async (_,_)=>await ShowManager();
+        ManagerBack.Click+=(_,_)=>ClosePanel();
+        RemoveBuild.Click+=async (_,_)=>{
+            await Remove();
+            if(Selected==null)ClosePanel();
+        };
+        StartTracking();
         Closing+=(_,e)=>{
             if(DialogLayer.IsVisible){ e.Cancel=true; FinishDialog(false); }
             else if(installing){ e.Cancel=true; _=Prompt(L.T("Идёт установка","Installation in progress"),L.T("Дождись завершения установки, затем закрой хаб.","Wait for installation to finish before closing the hub.")); }

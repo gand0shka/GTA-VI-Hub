@@ -55,7 +55,7 @@
 - Перед запуском сборки из каталога хаб копирует saves и storage в **Hub Auto Saves** рядом с папкой хаба и проверяет SHA-256. Хранятся пять последних копий для каждого источника. Подключённые сборки используют общую историю. Если сделать копию не удалось, хаб спрашивает, запускать ли без неё.
 - Откат доступен после обновления сборки через хаб 1.1.8 или новее. Закройте игру и лаунчеры. Если файлы изменены вручную, хаб отменит откат.
 - Отметьте нужные кэши, журналы и архивы и проверьте пути перед удалением. Кэш придётся собрать заново. Удаление архива исключает откат к этой версии. Старые архивы из одного EXE Darner и MiniXS доступны только для очистки.
-- Чтобы сменить язык, откройте настройки, переключите **English** и сохраните. По умолчанию хаб использует русский для русской локали Windows и английский для остальных.
+- Чтобы сменить язык, откройте настройки, выберите **Русский** или **English** и сохраните. По умолчанию хаб использует русский для русской локали Windows и английский для остальных.
 
 ## Общие сохранения
 
@@ -126,7 +126,7 @@ Vodka-v0.7.7/vodka.exe
 
 ## English quick start
 
-[Download the Windows x64 ZIP](https://github.com/gand0shka/GTA-VI-Hub/releases/latest/download/GTA-VI-Hub-win-x64.zip), extract it to a writable folder outside the game directory and run **GTA VI Hub.exe**. To switch languages, open Settings, toggle **English** and save. Choose **Catalog** to install a build or **Add build** to use an existing shortcut. Release notes are shown in their original language by default in English mode.
+[Download the Windows x64 ZIP](https://github.com/gand0shka/GTA-VI-Hub/releases/latest/download/GTA-VI-Hub-win-x64.zip), extract it to a writable folder outside the game directory and run **GTA VI Hub.exe**. To switch languages, open Settings, choose **Русский** or **English** and save. Choose **Catalog** to install a build or **Add build** to use an existing shortcut. Release notes are shown in their original language by default in English mode.
 
 Select a build and open **Manage** to see launch counts, last launch and process time while the hub is open. Loading screens and pauses count. Custom shortcuts may track the launcher. Stats stay in sessions.json on your PC.
 

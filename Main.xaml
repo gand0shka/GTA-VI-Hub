@@ -101,6 +101,28 @@
     <Path Stroke="#281827" StrokeThickness="4" Data="M275 105V32 M260 40H290 M232 92V62 M224 66H240 M333 127V1 M317 10H349"/>
     <Path Stroke="#281827" Data="M224 66Q243 73 260 40Q288 75 317 10 M240 66Q260 68 290 40Q316 70 349 10"/>
    </Canvas></DataTemplate>
+  <Style TargetType="RadioButton" x:Key="LanguageChoice">
+   <Setter Property="GroupName" Value="InterfaceLanguage"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="RadioButton">
+      <Border Name="Segment" MinWidth="100" Height="34" CornerRadius="5" Background="Transparent" BorderThickness="1" BorderBrush="Transparent">
+       <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Segment" Property="Background" Value="{DynamicResource SelectedRow}"/></Trigger>
+       <Trigger Property="IsChecked" Value="True">
+        <Setter TargetName="Segment" Property="Background" Value="{DynamicResource Accent}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+       </Trigger>
+       <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Segment" Property="BorderBrush" Value="{DynamicResource TextColor}"/></Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
   <Style TargetType="RadioButton" x:Key="SceneChoice">
    <Setter Property="Cursor" Value="Hand"/>
    <Setter Property="Foreground" Value="White"/>
@@ -327,8 +349,15 @@
     </StackPanel>
     <ScrollViewer VerticalScrollBarVisibility="Auto">
      <StackPanel>
-      <DockPanel><CheckBox DockPanel.Dock="Right" Name="English" Content="English" VerticalAlignment="Center" Foreground="{DynamicResource TextColor}"/>
-       <TextBlock Text="{DynamicResource Ui19}" FontSize="24" FontWeight="Medium"/></DockPanel>
+      <DockPanel>
+       <Border DockPanel.Dock="Right" Background="{DynamicResource Panel}" CornerRadius="8" Padding="3">
+        <StackPanel Orientation="Horizontal">
+         <RadioButton Name="RussianLanguage" Content="Русский" Style="{StaticResource LanguageChoice}"/>
+         <RadioButton Name="English" Content="English" Style="{StaticResource LanguageChoice}"/>
+        </StackPanel>
+       </Border>
+       <TextBlock Text="{DynamicResource Ui19}" VerticalAlignment="Center" FontSize="24" FontWeight="Medium"/>
+      </DockPanel>
       <Border Padding="14" Background="{DynamicResource Panel}" Margin="0,14,0,0" CornerRadius="10">
        <DockPanel>
         <Button Name="HubUpdate" DockPanel.Dock="Right" Content="{DynamicResource Ui39}" Margin="12,0,0,0" MinWidth="135"/>

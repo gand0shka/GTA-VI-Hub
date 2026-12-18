@@ -133,12 +133,12 @@ public partial class Main
             var next=new Preferences(preview,SkipIntro.IsChecked==true,introSeconds,game,English.IsChecked==true?"en":"ru");
             bool languageChanged=L.En!=(English.IsChecked==true);
             File.WriteAllText(config+".tmp",JsonSerializer.Serialize(next));
-            if(AutoStart.IsChecked==true) {
+            if(AutoStart.IsChecked==true && !startupAtOpen) {
                 dynamic shortcut=shell.CreateShortcut(startup);
                 shortcut.TargetPath=Environment.ProcessPath!;
                 shortcut.WorkingDirectory=Port.Folder;
                 shortcut.Save();
-            } else if(File.Exists(startup)) {
+            } else if(AutoStart.IsChecked==false && startupAtOpen && File.Exists(startup)) {
                 dynamic shortcut=shell.CreateShortcut(startup);
                 if(!string.Equals((string)shortcut.TargetPath,Environment.ProcessPath,StringComparison.OrdinalIgnoreCase))
                     throw new IOException(L.T("Ярлык автозапуска ведёт к другому приложению.","Startup shortcut points to another app."));
@@ -283,15 +283,18 @@ public partial class Main
         }
     }
     int clicks;
+    bool startupAtOpen;
     void OpenSettings()
     {
         English.IsChecked=L.En;
+        RussianLanguage.IsChecked=!L.En;
         clicks=0;
         ChooseDuration(preferences.IntroSeconds);
         RefreshSaves();
         GamePath.Text=Port.Game??L.T("Не выбрана","Not selected");
         SkipIntro.IsChecked=preferences.SkipIntro;
-        AutoStart.IsChecked=File.Exists(startup);
+        startupAtOpen=File.Exists(startup);
+        AutoStart.IsChecked=startupAtOpen;
         Library.IsEnabled=false;
         SettingsPane.Visibility=Visibility.Visible;
         (preview==1?Theme1:preview==2?Theme2:Theme0).Focus();
