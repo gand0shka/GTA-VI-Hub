@@ -89,11 +89,46 @@ record Port(string Name, string Relative, string Repo, string Asset, string Orig
     {
         for(int attempt=0;;attempt++) {
             try { return await QueryRelease(local); }
+            catch(HttpRequestException e) when(Github && e.StatusCode is System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.TooManyRequests) {
+                return await WebRelease(local);
+            }
             catch(Exception error) when(attempt<2 && (error is TaskCanceledException or HttpRequestException or JsonException)) {
                 if(error is HttpRequestException {StatusCode: System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.NotFound}) throw;
                 await Task.Delay(500*(attempt+1));
             }
         }
+    }
+    // Public release pages remain available when a shared IP exhausts the API quota.
+    internal async Task<Release> WebRelease(Version? local)
+    {
+        using var limit=new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(25));
+        var token=limit.Token;
+        string root=$"https://github.com/{Repo}/releases";
+        using var page=await Http.GetAsync(root+"/latest",token);
+        page.EnsureSuccessStatusCode();
+        var final=page.RequestMessage!.RequestUri!;
+        string tag=final.Segments.Last();
+        if(!final.AbsoluteUri.Equals(root+"/tag/"+tag,StringComparison.OrdinalIgnoreCase) ||
+           !Regex.IsMatch(tag,@"^v?\d+(\.\d+){1,3}$") || !Version.TryParse(tag.TrimStart('v'),out var version))
+            throw new InvalidDataException("Не удалось определить стабильный релиз GitHub.");
+        string html=await page.Content.ReadAsStringAsync(token);
+        var body=Regex.Match(html,@"<div[^>]*class=""[^""]*markdown-body[^""]*""[^>]*>(.*?)</div>",RegexOptions.Singleline);
+        string notes=System.Net.WebUtility.HtmlDecode(Regex.Replace(body.Groups[1].Value,"<[^>]+>"," ")).Trim();
+        if(notes.Length==0)notes=final.AbsoluteUri;
+        var name=Name=="LMB"?$"larp-more-better-{tag}-universal.zip":Asset;
+        var url=new Uri($"{root}/download/{tag}/{name}");
+        if(local!=null && version<=local)return new(version,url,"",0,notes,tag);
+        var assets=await Http.GetStringAsync(root+"/expanded_assets/"+tag,token);
+        var row=assets.Split("</li>").SingleOrDefault(x=>x.Contains("href=\""+url.AbsolutePath+"\"",StringComparison.OrdinalIgnoreCase));
+        var digest=Regex.Match(row??"",@">sha256:([a-fA-F0-9]{64})<");
+        if(!digest.Success)throw new InvalidDataException("GitHub не показал SHA-256 для "+name);
+        using var request=new HttpRequestMessage(HttpMethod.Head,url);
+        using var response=await Http.SendAsync(request,token);
+        response.EnsureSuccessStatusCode();
+        var size=response.Content.Headers.ContentLength??0;
+        if(size is <=0 or >1073741824 || response.RequestMessage?.RequestUri?.Scheme!="https")
+            throw new InvalidDataException("Не удалось проверить размер ZIP.");
+        return new(version,url,digest.Groups[1].Value.ToUpperInvariant(),size,notes,tag);
     }
     async Task<Release> QueryRelease(Version? local)
     {
