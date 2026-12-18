@@ -25,6 +25,7 @@ record Entry(string Path,string Target,Port? Port,ImageSource Icon)
     public Release? Latest;
     public string Description => Port?.Name switch {
         "Darner" => "Запуск игры с сохранёнными настройками Darner. Нажми F1 в игре, чтобы изменить графику, DLSS, генерацию кадров и управление.",
+        "LMB" => "Larp More Better. Выбери параметры графики и проверь путь к игре в лаунчере.",
         "Foxhound" => "Открывает Foxhound для выбора профиля консоли и подготовки шейдеров. Профиль игры загружается из папки сборки.",
         "MiniXS" when Target.EndsWith(".exe",StringComparison.OrdinalIgnoreCase) => "Хаб передаст MiniXS путь к игре из настроек.",
         "MiniXS" when Target.EndsWith("Kerosene.cmd") => "Series X с трейнером Kerosene через ViceHook. Вывод 2560×1440, лимит 60 FPS, аппаратная трассировка выключена.",
@@ -43,7 +44,14 @@ static class Program
     public static int Main(string[] args)
     {
         try {
+            if(args is ["--restart-hub",var pid] && int.TryParse(pid,out int id)) {
+                try {
+                    using var previous=Process.GetProcessById(id);
+                    if(!previous.WaitForExit(20000))return 1;
+                } catch(ArgumentException) {}
+            }
             var app=new Application();
+            if(args is ["--probe-hub"]) { _=new Main(); return 0; }
             if(args.Contains("--check")) {
                 var win=new Main();
                 win.Opacity=0;
@@ -68,7 +76,7 @@ static class Program
             }
             var window=new Main();
             if(!window.preferences.SkipIntro) window.PrepareIntro();
-            window.Loaded+=async (_,_)=>await window.StartupCheck();
+            window.Loaded+=async (_,_)=>{ _=window.CheckHub(); await window.StartupCheck(); };
             return app.Run(window);
         } catch(Exception e) {
             if(args.Contains("--check")) File.WriteAllText(Path.Combine(Port.Folder,"check.txt"),e.ToString());
@@ -182,6 +190,7 @@ public partial class Main:Window
         Port.DetectPorts();
         InitRadio();
         InitCatalog();
+        InitHubUpdate();
         MaxHeight=SystemParameters.WorkArea.Height;
 
         Builds.SelectionChanged+=(_,_)=>{

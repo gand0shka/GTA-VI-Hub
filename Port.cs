@@ -50,8 +50,9 @@ record Port(string Name, string Relative, string Repo, string Asset, string Orig
         }
     }
     public string DirectoryPath => Path.GetDirectoryName(Exe)!;
-    public bool Github => Name=="Vodka";
+    public bool Github => Name is "Vodka" or "LMB" or "GTA VI Hub";
     public static readonly Port[] All = {
+        new("LMB",@"LMB\larp-launcher.exe","larp-more-better/larp-more-better","lmb.zip","",""),
         new("Darner", @"Darner\darner.exe","TrustNo1/Darner","darner.exe","2026.12.16.03","F67F8126A127C9384F79D2CAA042D4B720AB6F855879ABF397562E6A0BB02435"),
         new("MiniXS",@"MiniXS\MiniXS.exe","github/Androtim--MiniVI","MiniXS.exe","2.2.1","4B449AF4ED1EC949A95CC10D3236E14208C269F391FF5DD54030F4C98E47E584"),
         new("Foxhound",@"Foxhound-v0.8.3.5\Foxhound.exe","github/readmet3xt-lab--foxhound","foxhound-windows-x64.zip","0.8.3.5","67F7BD86701A588FD7DF55D333B9CB48776DAD85FB20CBC9618BA40C435E291A"),
@@ -104,7 +105,8 @@ record Port(string Name, string Relative, string Repo, string Asset, string Orig
         var tag=root.GetProperty("tag_name").GetString()!;
         if(root.GetProperty("prerelease").GetBoolean() || root.GetProperty("draft").GetBoolean() ||
            !Version.TryParse(tag.TrimStart('v','V'),out var version)) throw new InvalidDataException("Проверь канал релиза");
-        var asset=root.GetProperty("assets").EnumerateArray().First(x=>x.GetProperty("name").GetString()==Asset);
+        var filename=Name=="LMB"?$"larp-more-better-{tag}-universal.zip":Asset;
+        var asset=root.GetProperty("assets").EnumerateArray().Single(x=>x.GetProperty("name").GetString()==filename);
         var url=new Uri(asset.GetProperty(Github?"url":"browser_download_url").GetString()!);
         if(url.Scheme!="https" || url.Host!=(Github?"api.github.com":"git.gtahub.st")) throw new InvalidDataException("Адрес загрузки изменился");
         var notes=root.GetProperty("body").GetString()??"";
@@ -123,7 +125,10 @@ record Port(string Name, string Relative, string Repo, string Asset, string Orig
         if(!Regex.IsMatch(hash,"^[0-9a-fA-F]{64}$")) throw new InvalidDataException("Нет проверяемой SHA-256");
         return new(version,url,hash.ToUpperInvariant(),asset.GetProperty("size").GetInt64(),notes,tag);
     }
-    public async Task Download(Release release,string path,IProgress<string> progress,System.Threading.CancellationToken cancel=default)
+    public Task Download(Release release,string path,IProgress<string> progress,System.Threading.CancellationToken cancel=default)
+        =>DownloadVerified(Name,release,path,progress,cancel);
+
+    internal static async Task DownloadVerified(string label,Release release,string path,IProgress<string> progress,System.Threading.CancellationToken cancel=default)
     {
         using var request=new HttpRequestMessage(HttpMethod.Get, release.Url);
         request.Headers.Accept.ParseAdd("application/octet-stream");
@@ -142,7 +147,7 @@ record Port(string Name, string Relative, string Repo, string Asset, string Orig
             await output.WriteAsync(buffer.AsMemory(0,count),timeout.Token);
             hash.AppendData(buffer,0,count);
             int pct=(int)(output.Position*100/release.Size);
-            if(last!=pct) { progress.Report($"Загрузка {Name} · {pct}%"); last=pct; }
+            if(last!=pct) { progress.Report($"Загрузка {label} · {pct}%"); last=pct; }
         }
         if(output.Position!=release.Size || Convert.ToHexString(hash.GetHashAndReset())!=release.Hash)
             throw new InvalidDataException("Ошибка проверки SHA-256");
@@ -175,7 +180,15 @@ record Port(string Name, string Relative, string Repo, string Asset, string Orig
             long total=0;
             foreach(var entry in zip.Entries) {
                 var key=entry.FullName.Replace('\\','/');
-                if(key.StartsWith("/") || key.Contains("//") || !Regex.IsMatch(key,@"^[\w. +\-/]+$") || key.Split('/').Any(s=>s==".."||s.TrimEnd(' ','.')!=s))
+                if(Name=="LMB") {
+                    var prefix=key.IndexOf('/');
+                    if(prefix<0 || !Regex.IsMatch(key[..prefix],@"^larp-more-better-v[0-9.]+-universal$"))throw new InvalidDataException("Изменилась структура LMB");
+                    key=key[(prefix+1)..];
+                    if(key.Length==0)continue;
+                    if(!first && key is "bindings.ini" or "options.ini" or "env.ini" or "game-dir.txt")continue;
+                    if(key.StartsWith("data/",StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Неожиданные данные LMB");
+                }
+                if(key.StartsWith("/") || key.Contains("//") || !Regex.IsMatch(key,@"^[\w. ()+\-/]+$") || key.Split('/').Any(s=>s==".."||s.TrimEnd(' ','.')!=s))
                     throw new InvalidDataException("Недопустимый путь ZIP");
                 if(entry.Name.Length==0) continue;
                 bool extra=first && (key is "LICENSE" or "THIRD_PARTY_NOTICES.md" or "README.txt" || key.StartsWith("licenses/") || key.StartsWith("scripts/") || key.StartsWith("linux/"));
@@ -197,6 +210,13 @@ record Port(string Name, string Relative, string Repo, string Asset, string Orig
         if(Name=="Vodka") {
             keys.RemoveAll(x=>x.StartsWith("shader-replace/"));
             keys.Add("shader-replace");
+        }
+        if(Name=="LMB") {
+            if(!keys.Contains("bin/larp.exe"))throw new InvalidDataException("Не найден bin/larp.exe");
+            keys.RemoveAll(x=>x.StartsWith("bin/"));
+            if(keys.Any(x=>x.Contains('/') || x.Equals("data",StringComparison.OrdinalIgnoreCase)))throw new InvalidDataException("Проверь структуру LMB");
+            keys.Add("bin");
+            if(first && ValidGame(Game))File.WriteAllText(Path.Combine(payload,"game-dir.txt"),Game!);
         }
         return (payload,keys);
     }

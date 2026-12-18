@@ -299,6 +299,15 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
      <StackPanel>
       <TextBlock Text="Настройки" FontSize="24" FontWeight="Medium"/>
+      <Border Padding="14" Background="{DynamicResource Panel}" Margin="0,14,0,0" CornerRadius="10">
+       <DockPanel>
+        <Button Name="HubUpdate" DockPanel.Dock="Right" Content="Проверить" Margin="12,0,0,0" MinWidth="135"/>
+        <StackPanel VerticalAlignment="Center">
+         <TextBlock Name="HubVersion" FontSize="17" Foreground="{DynamicResource Accent}"/>
+         <TextBlock Name="HubState" Margin="0,4,0,0" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
+        </StackPanel>
+       </DockPanel>
+      </Border>
       <DockPanel Margin="0,16,0,0">
        <Button DockPanel.Dock="Right" Name="PickGame" Content="Выбрать папку" Margin="12,0,0,0"/>
        <StackPanel><TextBlock Text="Папка игры" Foreground="{DynamicResource Muted}"/>

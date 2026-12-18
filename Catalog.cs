@@ -51,6 +51,7 @@ public partial class Main
             string hint=port.Name switch {
                 "Darner" => Port.ValidGame(Port.Game)?Port.Game!:"Перед установкой выбери папку игры",
                 "MiniXS" => "Запуск с путём к игре из настроек хаба",
+                "LMB" => "Larp More Better · отдельный лаунчер и собственные настройки",
                 "Foxhound" => "Выбери Game folder в Foxhound. Профиль игры поставляется отдельно.",
                 _ => "В Vodka выбери папку на вкладке Play и проверь Runtimes."
             };
@@ -90,7 +91,7 @@ public partial class Main
     async Task GetBuild(Port port,Release? release)
     {
         if(installing || checking)return;
-        if(port.Name is "Darner" or "MiniXS" && !Port.ValidGame(Port.Game)) {
+        if(port.Name is "Darner" or "MiniXS" or "LMB" && !Port.ValidGame(Port.Game)) {
             if(!await EnsureGame())return;
             FillCatalog();
             if(File.Exists(port.Exe))release=null;
