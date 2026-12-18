@@ -2,6 +2,14 @@
 
 Хаб для Windows, который собирает ярлыки разных сборок и профилей запуска в одном окне. Сборку можно выбрать в списке или перетаскиванием указателя на шкале магнитолы. В настройках есть три темы со своими иконками, заставками и звуком.
 
+> **RU · Дисклеймер**
+>
+> GTA VI Hub — независимый неофициальный проект. Он не связан с Rockstar Games или Take-Two Interactive и не получил от них официального одобрения или спонсорской поддержки. Все товарные знаки принадлежат их владельцам. Хаб не содержит и не распространяет файлы игры. Для запуска игры нужна собственная, законно приобретённая копия.
+>
+> **EN · Disclaimer**
+>
+> GTA VI Hub is an independent, unofficial project. It is not affiliated with, endorsed by, or sponsored by Rockstar Games or Take-Two Interactive. All trademarks belong to their respective owners. The hub does not include or distribute game files. Users are responsible for obtaining their own legal copy of the game.
+
 [Скачать для Windows x64](https://github.com/gand0shka/GTA-VI-Hub/releases/latest/download/GTA-VI-Hub-win-x64.zip) · [Все релизы](https://github.com/gand0shka/GTA-VI-Hub/releases)
 
 <p align="center">
