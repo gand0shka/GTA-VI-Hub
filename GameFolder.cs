@@ -53,12 +53,15 @@ public partial class Main
 
     internal async Task StartupCheck()
     {
+        var hubCheck=CheckHub();
         if(!Port.ValidGame(Port.Game)) {
             while(Intro.IsVisible && IsLoaded)await Task.Delay(50);
             if(!IsLoaded)return;
             await EnsureGame();
         }
-        await Check();
+        if(!IsLoaded)return;
+        await Task.WhenAll(hubCheck,Check());
+        await OfferHubUpdate();
     }
 
     internal static ProcessStartInfo DirectStart(string target)

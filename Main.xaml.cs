@@ -78,7 +78,7 @@ static class Program
             }
             var window=new Main();
             if(!window.preferences.SkipIntro) window.PrepareIntro();
-            window.Loaded+=async (_,_)=>{ _=window.CheckHub(); await window.StartupCheck(); };
+            window.Loaded+=async (_,_)=>{ await window.StartupCheck(); };
             return app.Run(window);
         } catch(Exception e) {
             if(args.Contains("--check")) File.WriteAllText(Path.Combine(Port.Folder,"check.txt"),e.ToString());

@@ -73,7 +73,7 @@ public partial class Main
         } catch(Exception e) when(e is IOException or JsonException or UnauthorizedAccessException) { }
         Theme(preferences.Theme);
         ChooseDuration(preferences.IntroSeconds);
-        int clicks=0;
+
         ShortIntro.Click+=(_,_)=>{clicks=0;ChooseDuration(3);PlayIntro(true);};
         LongIntro.Click+=(_,_)=>{clicks=0;ChooseDuration(5);PlayIntro(true);};
         long firstClick=0;
@@ -96,17 +96,7 @@ public partial class Main
         PickGame.Click+=async (_,_)=>{
             if(await ChooseGame() is string path) GamePath.Text=path;
         };
-        Options.Click+=(_,_)=>{
-            clicks=0;
-            ChooseDuration(preferences.IntroSeconds);
-            RefreshSaves();
-            GamePath.Text=Port.Game??"Не выбрана";
-            SkipIntro.IsChecked=preferences.SkipIntro;
-            AutoStart.IsChecked=File.Exists(startup);
-            Library.IsEnabled=false;
-            SettingsPane.Visibility=Visibility.Visible;
-            (preview==1?Theme1:preview==2?Theme2:Theme0).Focus();
-        };
+        Options.Click+=(_,_)=>OpenSettings();
         Theme0.Checked+=(_,_)=>{ if(preview!=0) Theme(0); };
         Theme1.Checked+=(_,_)=>{ if(preview!=1) Theme(1); };
         Theme2.Checked+=(_,_)=>{ if(preview!=2) Theme(2); };
@@ -279,5 +269,18 @@ public partial class Main
                 Translate.Content="Перевести полностью";
             }
         }
+    }
+    int clicks;
+    void OpenSettings()
+    {
+        clicks=0;
+        ChooseDuration(preferences.IntroSeconds);
+        RefreshSaves();
+        GamePath.Text=Port.Game??"Не выбрана";
+        SkipIntro.IsChecked=preferences.SkipIntro;
+        AutoStart.IsChecked=File.Exists(startup);
+        Library.IsEnabled=false;
+        SettingsPane.Visibility=Visibility.Visible;
+        (preview==1?Theme1:preview==2?Theme2:Theme0).Focus();
     }
 }

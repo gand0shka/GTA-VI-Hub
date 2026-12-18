@@ -13,9 +13,9 @@ namespace Launch;
 internal record LabRow(bool Archived,int Reports,double? Score,double? Fps,double? Crashes)
 {
     internal double? Value(int sort)=>sort switch {1=>Score,2=>Fps,3=>Crashes,_=>null};
-    internal string Label(int sort)=>Archived?"Архив":Value(sort)==null?"Нет данных":sort switch {
+    internal string Label(int sort)=>Archived?"Нет свежих тестов":Value(sort)==null?"Нет данных":sort switch {
         1=>$"{Score:0.#}/100",2=>$"{Fps:0.#} FPS",3=>$"{Crashes:0.##} выл./ч",_=>""};
-    internal string Tip=>$"PortWatch Lab · RT включена · отчётов: {Reports}\nРейтинг: {Score?.ToString("0.#")??"—"} · FPS: {Fps?.ToString("0.#")??"—"} · вылетов/ч: {Crashes?.ToString("0.##")??"—"}\nОценка проекта, без разделения версий и профилей.";
+    internal string Tip=>(Archived?"Нет свежих тестов. Ниже приведены прошлые результаты.\n":"")+$"PortWatch Lab · RT включена · отчётов: {Reports}\nРейтинг: {Score?.ToString("0.#")??"—"} · FPS: {Fps?.ToString("0.#")??"—"} · вылетов/ч: {Crashes?.ToString("0.##")??"—"}\nОценка проекта, без разделения версий и профилей.";
 }
 
 internal record LabBoard(DateTimeOffset Updated,Dictionary<string,LabRow> Rows)
@@ -52,8 +52,12 @@ public partial class Main
     {
         foreach(var (button,index) in SortButtons.Select((b,i)=>(b,i)))
             button.Click+=async (_,_)=>await Rank(index);
+        ActivityTracker.Click+=async (_,_)=>{
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://activity.wtf/"){UseShellExecute=true}); }
+            catch(Exception){ await Prompt("Не удалось открыть браузер","Адрес трекера — https://activity.wtf/"); }
+        };
         RefreshLab.Click+=async (_,_)=>await Rank(sortMode==0?1:sortMode,true);
-        LabLabel.ToolTip="PortWatch Lab · RT включена. Эталонный ПК уровня RTX 4070 и Ryzen 7 7700X, 1440p с масштабированием до 4K. Архивные проекты вне рейтинга.";
+        LabLabel.ToolTip="PortWatch Lab · RT включена. Эталонный ПК уровня RTX 4070 и Ryzen 7 7700X, 1440p с масштабированием до 4K. Без свежих тестов сборка остаётся вне рейтинга. Это не влияет на проверку обновлений.";
     }
 
     async Task Rank(int mode,bool reload=false)
@@ -86,7 +90,7 @@ public partial class Main
             b.SetResourceReference(Control.BackgroundProperty,i==sortMode?"Accent":"KeyFace");
             b.SetResourceReference(Control.ForegroundProperty,i==sortMode?"Ink":"TextColor");
         }
-        LabLabel.Text=sortMode==0?"PortWatch Lab":$"PortWatch · RT вкл. · {board!.Updated.LocalDateTime:dd.MM HH:mm}";
+        LabLabel.Text=sortMode==0?"PortWatch Lab":$"PortWatch · {board!.Updated.LocalDateTime:dd.MM}";
         LabRow? Row(Entry e)=>sortMode==0?null:board?.Rows.GetValueOrDefault(e.Port?.Name??"");
         foreach(var item in items){
             var row=Row(item);

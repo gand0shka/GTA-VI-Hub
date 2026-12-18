@@ -47,14 +47,26 @@ public partial class Main
         } finally {HubUpdate.IsEnabled=true;}
     }
 
-    async Task Upgrade(Release release)
+    bool offered;
+
+    async Task OfferHubUpdate()
+    {
+        if(available==null || offered)return;
+        while(IsLoaded && !offered && (Intro.IsVisible || pendingDialog!=null || !Library.IsEnabled || checking || installing || labBusy))
+            await Task.Delay(150);
+        if(IsLoaded && !offered && available is {} release)await Upgrade(release,true);
+    }
+
+    async Task Upgrade(Release release,bool startupOffer=false)
     {
         if(installing || checking)return;
+        offered=true;
         if(!string.Equals(Environment.ProcessPath,Path.Combine(Port.Folder,HubExe),StringComparison.OrdinalIgnoreCase)){
             await Prompt("Обновление хаба","Запусти GTA VI Hub.exe из папки программы.");return;
         }
         if(!await Prompt("Обновить хаб до "+release.Tag+"?",
-            "Хаб перезапустится. Сохранённые настройки и ярлыки останутся на месте. Несохранённые изменения настроек будут потеряны.\n\n"+release.Notes,"Обновить"))return;
+            "Хаб перезапустится. Сохранённые настройки и ярлыки останутся на месте. Несохранённые изменения настроек будут потеряны.\n\n"+release.Notes,"Обновить",cancelLabel:startupOffer?"Позже":"Отмена"))return;
+        if(startupOffer)OpenSettings();
         installing=true;
         State();
         SaveSettings.IsEnabled=CancelSettings.IsEnabled=PickGame.IsEnabled=false;
