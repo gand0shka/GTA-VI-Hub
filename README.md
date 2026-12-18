@@ -2,6 +2,25 @@
 
 Хаб для Windows, который собирает ярлыки разных сборок и профилей запуска в одном окне. Сборку можно выбрать в списке или перетаскиванием указателя на шкале магнитолы. В настройках есть три темы со своими иконками, заставками и звуком.
 
+[Скачать для Windows x64](https://github.com/gand0shka/GTA-VI-Hub/releases/latest/download/GTA-VI-Hub-win-x64.zip) · [Все релизы](https://github.com/gand0shka/GTA-VI-Hub/releases)
+
+<p align="center">
+  <img src="docs/screenshots/library.png" width="680" alt="Библиотека GTA VI Hub в теме «Пальмы» с выбранной сборкой Darner">
+</p>
+
+<details>
+<summary>Ещё 4 скриншота — каталог, настройки и другие темы</summary>
+
+| Каталог сборок | Настройки и общие сохранения |
+| :---: | :---: |
+| [![Каталог с версиями и размерами загрузок](docs/screenshots/catalog.png)](docs/screenshots/catalog.png) | [![Настройки хаба, сохранений и заставки](docs/screenshots/settings.png)](docs/screenshots/settings.png) |
+| **Ночной берег** | **Шоссе** |
+| [![MiniXS Series X в теме «Ночной берег»](docs/screenshots/coast.png)](docs/screenshots/coast.png) | [![LMB в теме «Шоссе»](docs/screenshots/road.png)](docs/screenshots/road.png) |
+
+Снимки версии 1.1.5 с демонстрационными данными. Нажмите на изображение, чтобы открыть его в полном размере.
+
+</details>
+
 ## Быстрый старт
 
 1. Скачайте [GTA VI Hub для Windows x64](https://github.com/gand0shka/GTA-VI-Hub/releases/latest/download/GTA-VI-Hub-win-x64.zip). В архиве уже есть .NET.
