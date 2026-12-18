@@ -26,7 +26,7 @@ public partial class Main
         };
     }
 
-    Task<bool> Prompt(string title,string message,string? action=null,Entry? entry=null)
+    Task<bool> Prompt(string title,string message,string? action=null,Entry? entry=null,bool restore=false)
     {
         if(pendingDialog!=null)return Task.FromResult(false);
         var completion=new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -36,6 +36,8 @@ public partial class Main
         DialogSubject.Text=entry?.Label??"";
         DialogLogo.Source=entry?.Icon;
         DialogDisplay.Visibility=entry==null?Visibility.Collapsed:Visibility.Visible;
+        RestoreLocal.Visibility=restore?Visibility.Visible:Visibility.Collapsed;
+        RestoreLocal.IsChecked=false;
         DialogMessage.Text=message;
         DialogCancel.Visibility=action==null?Visibility.Collapsed:Visibility.Visible;
         DialogAccept.Content=action??"Закрыть";

@@ -54,12 +54,13 @@ internal static class SharedSaves
         using var stream=File.OpenRead(path);
         return Convert.ToHexString(SHA256.HashData(stream));
     }
-    static void Snapshot(string source,string dest)
+    static void Snapshot(string source,string dest,string suffix="")
     {
         foreach(var part in Parts){
             Directory.CreateDirectory(Path.Combine(dest,part));
-            foreach(var file in Files(Path.Combine(source,part))){
-                var copy=Path.Combine(dest,Path.GetRelativePath(source,file));
+            var from=Path.Combine(source,part+suffix);
+            foreach(var file in Files(from)){
+                var copy=Path.Combine(dest,part,Path.GetRelativePath(from,file));
                 Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
                 File.Copy(file,copy);
                 if(Hash(copy)!=Hash(file))throw new IOException("Не удалось сверить копию: "+file);
@@ -85,6 +86,66 @@ internal static class SharedSaves
         var error=job.StandardError.ReadToEnd();
         job.WaitForExit();
         if(job.ExitCode!=0)throw new IOException("Не удалось подключить "+path+" "+error);
+    }
+    internal static string Physical(string dir)
+    {
+        var path=Path.GetPathRoot(dir)!;
+        foreach(var part in dir[path.Length..].Split(Path.DirectorySeparatorChar)){
+            path=Path.Combine(path,part);
+            if(Directory.Exists(path)&&Link(path))path=Directory.ResolveLinkTarget(path,true)!.FullName;
+        }
+        return path;
+    }
+    const string Marker=".hub-save-link";
+    internal static string? Previous(string dir)
+    {
+        var marker=Path.Combine(dir,Marker);
+        var id=File.Exists(marker)?File.ReadAllText(marker):
+            Directory.EnumerateDirectories(dir,"*.before-*")
+                .Select(Path.GetFileName)
+                .Where(n=>n!.StartsWith("saves.before-")||n.StartsWith("storage.before-"))
+                .Select(n=>n!.Split(".before-")[1]).OrderDescending(StringComparer.Ordinal).FirstOrDefault();
+        if(id==null || !System.Text.RegularExpressions.Regex.IsMatch(id,@"^\d{8}-\d{6}-[a-f0-9]{8}\z"))return null;
+        var saves=Path.Combine(dir,"saves.before-"+id);
+        return Files(saves).Any(f=>Path.GetFileName(f)=="manifest" &&
+            Directory.GetParent(f)?.Parent?.Name.StartsWith("SARC")==true)?id:null;
+    }
+
+    internal static string Disconnect(string dir,string? restore)
+    {
+        Idle();
+        Plain(Root);
+        if(!Connected(dir))throw new IOException("Подключение изменилось. Проверь пути.");
+        if(restore!=null && Previous(dir)!=restore)throw new IOException("Прежний профиль недоступен.");
+        string id=DateTime.Now.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N")[..8];
+        var backups=Path.Combine(Port.Root,"Save Backups");
+        Plain(backups);
+        var backup=Path.Combine(backups,id);
+        Snapshot(Root,backup);
+        var stage=Path.Combine(dir,".detach-"+id);
+        if(Path.Exists(stage))throw new IOException("Временная папка занята.");
+        Snapshot(restore==null?backup:dir,stage,restore==null?"":".before-"+restore);
+        if(Slots(stage)==0)throw new IOException("Нет сохранений для переноса.");
+        Idle();
+        if(!Connected(dir))throw new IOException("Подключение изменилось.");
+        var undo=new Stack<Action>();
+        try {
+            foreach(var part in Parts){
+                var live=Path.Combine(dir,part);
+                var hold=Path.Combine(stage,part+".link");
+                var local=Path.Combine(stage,part);
+                Directory.Move(live,hold);
+                undo.Push(()=>Directory.Move(hold,live));
+                Directory.Move(local,live);
+                undo.Push(()=>Directory.Move(live,local));
+            }
+        } catch {
+            while(undo.TryPop(out var revert))revert();
+            throw;
+        }
+        foreach(var part in Parts)Directory.Delete(Path.Combine(stage,part+".link"));
+        Directory.Delete(stage);
+        return backup;
     }
     internal static string Sync(string? dir,bool create)
     {
@@ -121,6 +182,10 @@ internal static class SharedSaves
                 undo.Push(()=>{if(Link(live))Directory.Delete(live);});
             }
             if(!Connected(dir))throw new IOException("Пути сохранений не совпадают.");
+            var marker=Path.Combine(dir,Marker);
+            var temp=marker+"-"+id;
+            File.WriteAllText(temp,id);
+            File.Move(temp,marker,true);
         }catch{
             while(undo.TryPop(out var revert))revert();
             throw;
@@ -153,22 +218,39 @@ public partial class Main
                 try {
                     bool linked=SharedSaves.Connected(dir);
                     int local=linked?0:SharedSaves.Slots(dir);
-                    button.Content=linked?"Подключено":shared?"Подключить":"Сделать общей";
-                    button.IsEnabled=!linked && (shared?slots>0:local>0);
-                    if(linked)text.SetResourceReference(TextBlock.ForegroundProperty,"Accent");
+                    button.Content=linked?"Отключить":shared?"Подключить":"Сделать общей";
+                    button.IsEnabled=linked || (shared?slots>0:local>0);
+                    if(linked){text.Text+="  ·  общие";text.SetResourceReference(TextBlock.ForegroundProperty,"Accent");}
                     else text.Text+=local==0?"  ·  нет слотов":$"  ·  своих слотов: {local}";
-                    button.Click+=async (_,_)=>await SaveAction(p);
+                    button.Click+=async (_,_)=>await SaveAction(p,linked);
                 }catch(Exception e){button.IsEnabled=false;button.Content="Проверить путь";row.ToolTip=e.Message;}
             }
         }catch(Exception e){SaveHint.Text=e.Message;}
     }
 
-    async Task SaveAction(Port? port)
+    async Task SaveAction(Port? port,bool detach=false)
     {
         if(installing || checking || pendingDialog!=null)return;
         var path=port==null?null:SharedSaves.Folder(port);
         bool create=!Directory.Exists(SharedSaves.Root);
-        if(port!=null && !await Prompt(create?"Создать общие сохранения?":"Подключить "+port.Name+"?",
+        string? restore=null;
+        if(detach && port!=null && path!=null) {
+            try {
+                var physical=SharedSaves.Physical(path);
+                var alias=Port.All.FirstOrDefault(p=>p!=port && File.Exists(p.Exe) &&
+                    string.Equals(physical,SharedSaves.Physical(SharedSaves.Folder(p)),StringComparison.OrdinalIgnoreCase));
+                if(alias!=null){
+                    await Prompt("Общая папка данных",port.Name+" и "+alias.Name+" используют одну папку данных. Отдельное отключение затронет обе сборки. Сначала раздели их папки данных.");
+                    return;
+                }
+                var previous=SharedSaves.Previous(path);
+                string details="По умолчанию сборка получит отдельную копию текущего прогресса. Остальные сборки продолжат играть с общими сохранениями.";
+                details+=previous==null?"\n\nПрежних слотов не найдено.":"\n\nПоставь галочку, чтобы вместо текущих слотов вернуть прежние от "+previous[6..8]+"."+previous[4..6]+"."+previous[..4]+".";
+                if(!await Prompt("Отключить "+port.Name+"?",details,"Отключить",restore:previous!=null))return;
+                if(RestoreLocal.IsChecked==true)restore=previous;
+            }catch(Exception e){await Prompt("Ошибка проверки",e.Message);return;}
+        }
+        if(!detach && port!=null && !await Prompt(create?"Создать общие сохранения?":"Подключить "+port.Name+"?",
             (create?"За основу будет взят прогресс "+port.Name+".":"Прогресс этой сборки заменится общим. Слоты не объединяются.")+
             "\n\n"+path+"\n\nСтарые файлы сохранятся отдельно. После подключения изменения и удаления видны всем подключённым сборкам. Закрой игру и лаунчеры.","Продолжить"))return;
         installing=true;
@@ -177,8 +259,8 @@ public partial class Main
         SaveHint.Text="Проверяю файлы и создаю копию…";
         string title,message;
         try {
-            string backup=await Task.Run(()=>SharedSaves.Sync(path,create));
-            title=port==null?"Копия создана":"Сохранения подключены";
+            string backup=await Task.Run(()=>detach?SharedSaves.Disconnect(path!,restore):SharedSaves.Sync(path,create));
+            title=detach?"Сохранения отключены":port==null?"Копия создана":"Сохранения подключены";
             message="Резервная копия проверена.\n"+backup;
         }catch(Exception e){title="Операция не завершена";message=e.GetBaseException().Message;}
         finally {

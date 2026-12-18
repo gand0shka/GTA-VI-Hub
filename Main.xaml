@@ -395,6 +395,7 @@
          <TextBlock Name="DialogSubject" Foreground="{DynamicResource Accent}" FontWeight="Medium" FontSize="17" VerticalAlignment="Center" TextWrapping="Wrap"/>
         </DockPanel>
        </Border>
+       <CheckBox Name="RestoreLocal" Visibility="Collapsed" Foreground="{DynamicResource TextColor}" Content="Вернуть прогресс до подключения"/>
        <TextBlock Name="DialogMessage" TextWrapping="Wrap" Foreground="{DynamicResource TextColor}" FontSize="16" LineHeight="24"/>
       </StackPanel>
      </ScrollViewer>
