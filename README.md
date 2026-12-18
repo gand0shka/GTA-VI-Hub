@@ -117,8 +117,22 @@ Vodka-v0.7.7/vodka.exe
 
 ## Форки и лицензия
 
-При публикации форка оставьте в README заметную ссылку на оригинал, например
+Код и оригинальные материалы GTA VI Hub с этого коммита распространяются по [GNU GPL версии 3](LICENSE) (только версия 3) с дополнительным условием по разделу 7(b). Сторонние материалы сохраняют свои лицензии.
 
-**Основано на [GTA VI Hub](https://github.com/gand0shka/GTA-VI-Hub) от gand0shka.**
+При распространении оригинала или изменённой версии сохраните следующее указание авторства вместе с адресом проекта в соответствующих материалах или в юридических уведомлениях программы.
 
-Сохраните [текст лицензии](LICENSE). При распространении готовой программы добавьте указание автора и ссылку в документацию или окно «О программе».
+> GTA VI Hub by gand0shka — https://github.com/gand0shka/GTA-VI-Hub
+
+Для форка удобно оставить эту строку в README. При распространении готовой программы также предоставьте соответствующий исходный код согласно разделу 6 GPLv3.
+
+### License and attribution
+
+Copyright (c) 2026 gand0shka
+
+GTA VI Hub's original code and materials are licensed under the GNU General Public License, version 3 only, with the following additional term under section 7(b). Third-party materials remain under their respective licenses.
+
+**Additional term under section 7(b).** When conveying these materials or modified versions of them, preserve the following author attribution, including the project URL, in those materials or in the Appropriate Legal Notices displayed by works containing them.
+
+> GTA VI Hub by gand0shka — https://github.com/gand0shka/GTA-VI-Hub
+
+See [LICENSE](LICENSE) for the full GPLv3 terms, including the warranty disclaimer and the requirements for conveying object code.

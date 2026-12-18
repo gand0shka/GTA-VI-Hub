@@ -1,3 +1,5 @@
+<!-- GTA VI Hub by gand0shka — https://github.com/gand0shka/GTA-VI-Hub
+     GPL-3.0-only with section 7(b) attribution term. See LICENSE and README.md (License and attribution). -->
 <Project Sdk="Microsoft.NET.Sdk">
  <PropertyGroup>
   <Version>1.1.7</Version>

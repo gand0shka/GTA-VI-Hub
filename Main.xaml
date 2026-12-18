@@ -1,3 +1,5 @@
+<!-- GTA VI Hub by gand0shka — https://github.com/gand0shka/GTA-VI-Hub
+     GPL-3.0-only with section 7(b) attribution term. See LICENSE and README.md (License and attribution). -->
 <Window xmlns:hub="clr-namespace:Launch" x:Name="HubWindow" x:Class="Launch.Main" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="GTA VI Hub"
  Width="764" Height="796" MinWidth="704" MinHeight="480" WindowStartupLocation="CenterScreen"

@@ -1,3 +1,5 @@
+# GTA VI Hub by gand0shka — https://github.com/gand0shka/GTA-VI-Hub
+# GPL-3.0-only with section 7(b) attribution term. See LICENSE and README.md (License and attribution).
 Add-Type -AssemblyName System.Drawing
 $colors='#FFA6A1','#81DFD1','#FFBB6A'
 $sizes=16,20,24,28,32,36,40,44,48,64,96,128,256
