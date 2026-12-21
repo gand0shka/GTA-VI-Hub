@@ -100,6 +100,9 @@ partial record Port(string Name, string Relative, string Repo, string Asset, str
             }
         }
     }
+    string[] PackageNames(string tag) => Name=="LMB"
+        ? [$"LarpMoreBetter-{tag.TrimStart('v','V')}.zip",$"larp-more-better-{tag}-universal.zip"]
+        : [Asset];
     // Public release pages remain available when a shared IP exhausts the API quota.
     internal async Task<Release> WebRelease(Version? local)
     {
@@ -117,10 +120,11 @@ partial record Port(string Name, string Relative, string Repo, string Asset, str
         var body=Regex.Match(html,@"<div[^>]*class=""[^""]*markdown-body[^""]*""[^>]*>(.*?)</div>",RegexOptions.Singleline);
         string notes=System.Net.WebUtility.HtmlDecode(Regex.Replace(body.Groups[1].Value,"<[^>]+>"," ")).Trim();
         if(notes.Length==0)notes=final.AbsoluteUri;
-        var name=Name=="LMB"?$"larp-more-better-{tag}-universal.zip":Asset;
+        var assets=await Http.GetStringAsync(root+"/expanded_assets/"+tag,token);
+        var name=PackageNames(tag).FirstOrDefault(n=>assets.Contains("href=\""+new Uri($"{root}/download/{tag}/{n}").AbsolutePath+"\"",StringComparison.OrdinalIgnoreCase))
+            ??throw new InvalidDataException(L.T("Нет полного пакета для ","No full package for ")+Name+" "+tag);
         var url=new Uri($"{root}/download/{tag}/{name}");
         if(local!=null && version<=local)return new(version,url,"",0,notes,tag);
-        var assets=await Http.GetStringAsync(root+"/expanded_assets/"+tag,token);
         var row=assets.Split("</li>").SingleOrDefault(x=>x.Contains("href=\""+url.AbsolutePath+"\"",StringComparison.OrdinalIgnoreCase));
         var digest=Regex.Match(row??"",@">sha256:([a-fA-F0-9]{64})<");
         if(!digest.Success)throw new InvalidDataException(L.T("GitHub не показал SHA-256 для ","GitHub did not provide SHA-256 for ")+name);
@@ -142,8 +146,10 @@ partial record Port(string Name, string Relative, string Repo, string Asset, str
         var tag=root.GetProperty("tag_name").GetString()!;
         if(root.GetProperty("prerelease").GetBoolean() || root.GetProperty("draft").GetBoolean() ||
            !Version.TryParse(tag.TrimStart('v','V'),out var version)) throw new InvalidDataException(L.T("Проверь канал релиза","Check release channel"));
-        var filename=Name=="LMB"?$"larp-more-better-{tag}-universal.zip":Asset;
-        var asset=root.GetProperty("assets").EnumerateArray().Single(x=>x.GetProperty("name").GetString()==filename);
+        var files=root.GetProperty("assets").EnumerateArray().ToArray();
+        var asset=PackageNames(tag).Select(n=>files.SingleOrDefault(x=>x.GetProperty("name").GetString()==n))
+            .FirstOrDefault(x=>x.ValueKind==JsonValueKind.Object);
+        if(asset.ValueKind!=JsonValueKind.Object)throw new InvalidDataException(L.T("Нет полного пакета для ","No full package for ")+Name+" "+tag);
         var url=new Uri(asset.GetProperty(Github?"url":"browser_download_url").GetString()!);
         if(url.Scheme!="https" || url.Host!=(Github?"api.github.com":"git.gtahub.st")) throw new InvalidDataException(L.T("Адрес загрузки изменился","Download URL changed"));
         var notes=root.GetProperty("body").GetString()??"";
@@ -219,7 +225,7 @@ partial record Port(string Name, string Relative, string Repo, string Asset, str
                 var key=entry.FullName.Replace('\\','/');
                 if(Name=="LMB") {
                     var prefix=key.IndexOf('/');
-                    if(prefix<0 || !Regex.IsMatch(key[..prefix],@"^larp-more-better-v[0-9.]+-universal$"))throw new InvalidDataException(L.T("Изменилась структура LMB","LMB package layout changed"));
+                    if(prefix<0 || !Regex.IsMatch(key[..prefix],@"^(?:larp-more-better-v[0-9.]+-universal|LarpMoreBetter-\d+(?:\.\d+){1,3})$"))throw new InvalidDataException(L.T("Изменилась структура LMB","LMB package layout changed"));
                     key=key[(prefix+1)..];
                     if(key.Length==0)continue;
                     if(!first && key is "bindings.ini" or "options.ini" or "controls.ini" or "env.ini" or "game-dir.txt")continue;

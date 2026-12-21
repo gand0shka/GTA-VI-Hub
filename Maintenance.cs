@@ -51,7 +51,7 @@ partial record Port
         return Name switch {
             "Vodka"=>key is "vodka.exe" or "vodka-launcher.exe" or "SDL3.dll" or "CHANGELOG.md" or "README.md" or "shader-replace",
             "Foxhound"=>key is "Foxhound.exe" or "victory.exe",
-            "LMB"=>key is "bin" or "larp-launcher.exe" or "BUILD.txt" or "SHA256SUMS.txt" or ".gitignore" or ".gitattributes"
+            "LMB"=>key is "bin" or "larp-launcher.exe" or "BUILD.txt" or "SHA256SUMS.txt" or ".gitignore" or ".gitattributes" or "README.txt" or "recomplauncher.json"
                 || key.EndsWith(".cmd") || key.EndsWith(".md") || key.StartsWith("LICENSE") || key.StartsWith("THIRD-PARTY"),
             _=>key==Asset
         };
