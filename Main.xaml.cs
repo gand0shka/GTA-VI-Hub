@@ -434,16 +434,23 @@ public partial class Main:Window
         await Task.WhenAll(items.Where(i=>i.Port!=null).GroupBy(i=>i.Port!).Select(async group=>{
             var port=group.Key;
             BuildId? local=null;
+            BuildId? candidate=null;
             string DisplayVersion() => local!=null && port.Name=="Darner" && local.Stage=="" ? $"{local.Core.Major}.{local.Core.Minor:00}.{local.Core.Build:00}.{local.Core.Revision:00}" : local?.ToString()??"";
             try {
                 local=await Task.Run(port.Installed);
+                if(local==null)candidate=port.LauncherVersion();
                 foreach(var i in group)i.Current=local;
                 foreach(var item in group) {
-                    item.Status=local==null?L.T("Проверка…","Checking…"):"v"+DisplayVersion()+"  …";
+                    item.Status=candidate!=null?"v"+candidate+"  …":local==null?L.T("Проверка…","Checking…"):"v"+DisplayVersion()+"  …";
                     item.Detail=port.Name+L.T(" · Проверяю обновления…"," · Checking for updates…");
                 }
                 RefreshRows();
                 var latest=await port.Latest(local,preferences.Previews);
+                if(candidate!=null) {
+                    foreach(var item in group)item.Detail=L.T("Сверяю файлы Vodka с архивом версии ","Checking Vodka files against release ")+candidate;
+                    RefreshRows();
+                    local=await Task.Run(()=>port.RecognizeVodka(candidate,latest));
+                }
                 if(local==null && port.Asset.EndsWith(".exe") && await Task.Run(()=>Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(port.Exe))))==latest.Hash) local=latest.Version;
                 foreach(var i in group) {
                     i.Latest=latest;
@@ -454,11 +461,13 @@ public partial class Main:Window
                     i.Tone=i.Next!=null?"#F2C885":"#C2CACC";
                     i.Detail=local==null?(L.En?$"File modified manually. Latest release {latest.Version}":$"Файл изменён вручную. Последний релиз {latest.Version}"):i.Next!=null?(L.En?$"{port.Name}  {display} → {latest.Version}   ·   {latest.Size/1048576.0:F1} MB":$"{port.Name}  {display} → {latest.Version}   ·   {latest.Size/1048576.0:F1} МБ"):(L.En?$"{port.Name}  {display}   ·   Up to date":$"{port.Name}  {display}   ·   Обновлений нет");
                     i.Detail+="   ·   "+port.Source;
+                    if(candidate!=null && local==null)i.Detail=L.T("Файлы Vodka не совпадают с релизом ","Vodka files do not match release ")+candidate;
                 }
             } catch(Exception e) {
                 foreach(var i in group) {
                     i.Status=local==null?L.T("Ошибка файла","File error"):"v"+DisplayVersion()+"  ⚠"; i.Tone="#FFB690";
                     i.Detail=port.Name+" · "+(local==null?L.T("Проверка файла","Checking file"):L.T("Обновления не проверены","Update check failed"))+" · "+(e is TaskCanceledException?L.T("Истекло время ожидания","Request timed out"):e.GetBaseException().Message);
+                    if(candidate!=null && local==null)i.Status="v"+candidate+"  ⚠";
                 }
             }
             RefreshRows();

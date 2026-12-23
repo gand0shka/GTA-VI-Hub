@@ -77,7 +77,9 @@
 
 В настройках включите **Получать тестовые сборки**, чтобы видеть предварительные версии в каталоге и при проверке обновлений. По умолчанию доступны только стабильные версии. Установка требует подтверждения. Сам хаб обновляется только до стабильных версий.
 
-Darner доступен через GTA HUB, MiniXS и Foxhound через зеркала GTA HUB, LMB через GitHub, Vodka через [git.vodka.build](https://git.vodka.build/skuza/vodka/releases). Хаб показывает источник, версию и размер файла. Нажмите **Скачать** и проверьте папку в окне подтверждения. Разместите хаб отдельно от игры, в папке с правом записи. Для Darner также нужна запись в папку игры.
+После обновления через лаунчер Vodka хаб при следующей проверке скачивает архив этой версии для сверки обоих EXE. При совпадении он запоминает версию без переустановки.
+
+Darner доступен через GTA HUB, MiniXS и Foxhound через зеркала GTA HUB, LMB через GitHub, Vodka через [GTA HUB](https://git.gtahub.st/skuza/vodka/releases). Хаб показывает источник, версию и размер файла. Нажмите **Скачать** и проверьте папку в окне подтверждения. Разместите хаб отдельно от игры, в папке с правом записи. Для Darner также нужна запись в папку игры.
 
 | Сборка | Установка и первый запуск |
 | --- | --- |
@@ -130,7 +132,7 @@ Vodka-v0.7.7/vodka.exe
 
 [Download the Windows x64 ZIP](https://github.com/gand0shka/GTA-VI-Hub/releases/latest/download/GTA-VI-Hub-win-x64.zip), extract it to a writable folder outside the game directory and run **GTA VI Hub.exe**. To switch languages, open Settings, choose **Русский** or **English** and save. Choose **Catalog** to install a build or **Add build** to use an existing shortcut. Release notes are shown in their original language by default in English mode.
 
-Vodka updates come from [git.vodka.build](https://git.vodka.build/skuza/vodka/releases). Enable **Include pre-release builds** in Settings to see previews in the catalog and update checks. This is off by default. Installation requires confirmation. Hub updates stay on the stable channel.
+After a Vodka launcher update, the next check downloads the matching release ZIP to verify both executables. Matching versions are recorded without reinstalling. Vodka updates come from [GTA HUB](https://git.gtahub.st/skuza/vodka/releases). Enable **Include pre-release builds** in Settings to see previews in the catalog and update checks. This is off by default. Installation requires confirmation. Hub updates stay on the stable channel.
 
 Select a build and open **Manage** to see launch counts, last launch and process time while the hub is open. Loading screens and pauses count. Custom shortcuts may track the launcher. Stats stay in sessions.json on your PC.
 

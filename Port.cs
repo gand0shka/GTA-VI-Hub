@@ -73,7 +73,7 @@ partial record Port(string Name, string Relative, string Repo, string Asset, str
         }
     }
     public string DirectoryPath => Path.GetDirectoryName(Exe)!;
-    internal string Source => Name=="Vodka" ? "git.vodka.build" : Github ? "GitHub" :
+    internal string Source => Github ? "GitHub" :
         Repo.StartsWith("github/") ? L.T("Зеркало GTA HUB","GTA HUB mirror") : "GTA HUB";
     public bool Github => Name is "LMB" or "GTA VI Hub";
     public static readonly Port[] All = {
@@ -102,6 +102,42 @@ partial record Port(string Name, string Relative, string Repo, string Asset, str
         return Convert.ToHexString(SHA256.HashData(stream));
     }
     string Stamp => Path.Combine(Folder,Name+".version");
+    string VodkaLauncher=>Path.Combine(DirectoryPath,"vodka-launcher.exe");
+    internal BuildId? LauncherVersion()
+    {
+        if(Name!="Vodka" || !File.Exists(VodkaLauncher))return null;
+        var info=FileVersionInfo.GetVersionInfo(VodkaLauncher);
+        var product=info.ProductVersion?.Split('+')[0];
+        return BuildId.TryParse(product,out var id) || BuildId.TryParse(info.FileVersion,out id)?id:null;
+    }
+    // A launcher version alone must never authorize overwriting a modified engine.
+    internal async Task<BuildId?> RecognizeVodka(BuildId candidate,Release latest)
+    {
+        if(Name!="Vodka")return null;
+        var release=latest.Version==candidate?latest:await FetchRelease(null,false,candidate);
+        var archive=Path.Combine(Path.GetTempPath(),"hub-vodka-"+Guid.NewGuid().ToString("N")+".zip");
+        try {
+            await DownloadVerified("Vodka",release,archive,new Progress<string>()).ConfigureAwait(false);
+            using var zip=ZipFile.OpenRead(archive);
+            using var engine=File.OpenRead(Exe);
+            using var launcher=File.OpenRead(VodkaLauncher);
+            string? Match(string name,Stream installed) {
+                var entry=zip.GetEntry(name);
+                if(entry==null || entry.Length!=installed.Length || entry.Length>300_000_000)return null;
+                using var stream=entry.Open();
+                var hash=SHA256.HashData(installed);
+                return hash.SequenceEqual(SHA256.HashData(stream))?Convert.ToHexString(hash):null;
+            }
+            var digest=Match("vodka.exe",engine);
+            if(digest==null || Match("vodka-launcher.exe",launcher)==null)return null;
+            var temp=Stamp+"."+Guid.NewGuid().ToString("N")+".tmp";
+            try {
+                File.WriteAllLines(temp,[candidate.ToString(),digest]);
+                File.Move(temp,Stamp,true);
+            } finally { File.Delete(temp); }
+            return candidate;
+        } finally { File.Delete(archive); }
+    }
     public BuildId? Installed()
     {
         var hash=Digest(Exe);
@@ -110,10 +146,11 @@ partial record Port(string Name, string Relative, string Repo, string Asset, str
             return BuildId.TryParse(version,out var id)?id:null;
         return null;
     }
-    public async Task<Release> Latest(BuildId? local,bool previews=false)
+    public Task<Release> Latest(BuildId? local,bool previews=false)=>FetchRelease(local,previews,null);
+    async Task<Release> FetchRelease(BuildId? local,bool previews,BuildId? exact)
     {
         for(int attempt=0;;attempt++) {
-            try { return await QueryRelease(local,previews); }
+            try { return await QueryRelease(local,previews,exact); }
             catch(HttpRequestException e) when(Github && !previews && e.StatusCode is System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.TooManyRequests) {
                 return await WebRelease(local);
             }
@@ -159,12 +196,12 @@ partial record Port(string Name, string Relative, string Repo, string Asset, str
             throw new InvalidDataException(L.T("Не удалось проверить размер ZIP.","Could not verify ZIP size."));
         return new(version,url,digest.Groups[1].Value.ToUpperInvariant(),size,notes,tag);
     }
-    async Task<Release> QueryRelease(BuildId? local,bool previews)
+    async Task<Release> QueryRelease(BuildId? local,bool previews,BuildId? exact)
     {
         using var timeout=new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(Name=="Vodka"?18:7));
-        var host=Github?"api.github.com":Name=="Vodka"?"git.vodka.build":"git.gtahub.st";
+        var host=Github?"api.github.com":"git.gtahub.st";
         var api="https://"+host+(Github?"/repos/":"/api/v1/repos/");
-        var suffix=previews?(Github?"?per_page=50":"?limit=50"):"/latest";
+        var suffix=exact!=null?"/tags/v"+exact:previews?(Github?"?per_page=50":"?limit=50"):"/latest";
         var json=await Http.GetStringAsync(api+Repo+"/releases"+suffix,timeout.Token);
         using var doc=JsonDocument.Parse(json);
         JsonElement root=default;
@@ -173,7 +210,7 @@ partial record Port(string Name, string Relative, string Repo, string Asset, str
             if(item.GetProperty("draft").GetBoolean())continue;
             var name=item.GetProperty("tag_name").GetString();
             if(!BuildId.TryParse(name,out var id))continue;
-            if(!previews && (item.GetProperty("prerelease").GetBoolean() || id.Stage!=""))continue;
+            if(exact!=null ? id!=exact : !previews && (item.GetProperty("prerelease").GetBoolean() || id.Stage!=""))continue;
             if(version!=null && id.CompareTo(version)<=0)continue;
             if(previews && !item.GetProperty("assets").EnumerateArray().Any(a=>PackageNames(name!).Contains(a.GetProperty("name").GetString())))continue;
             root=item;
@@ -215,26 +252,50 @@ partial record Port(string Name, string Relative, string Repo, string Asset, str
 
     internal static async Task DownloadVerified(string label,Release release,string path,IProgress<string> progress,System.Threading.CancellationToken cancel=default)
     {
-        using var request=new HttpRequestMessage(HttpMethod.Get, release.Url);
-        request.Headers.Accept.ParseAdd("application/octet-stream");
         using var timeout=System.Threading.CancellationTokenSource.CreateLinkedTokenSource(cancel);
         timeout.CancelAfter(TimeSpan.FromMinutes(8));
-        using var response=await Http.SendAsync(request,HttpCompletionOption.ResponseHeadersRead,timeout.Token);
+        var token=timeout.Token;
+        for(int attempt=1;;attempt++){
+            token.ThrowIfCancellationRequested();
+            try {
+                await DownloadOnce(label,release,path,progress,token);
+                return;
+            } catch(Exception ex) when(attempt<4 && !token.IsCancellationRequested && RetryDownload(ex)) {
+                progress.Report(L.En?$"Retrying download · {attempt+1}/4":$"Повторная загрузка · {attempt+1}/4");
+                await Task.Delay(1000 << (attempt-1),token);
+            }
+        }
+    }
+    static bool RetryDownload(Exception ex)=>ex switch {
+        HttpRequestException e=>e.StatusCode==null || (int)e.StatusCode is 408 or 429 or >=500 and <=599,
+        OperationCanceledException or EndOfStreamException=>true,
+        _=>false
+    };
+    static async Task DownloadOnce(string label,Release release,string path,IProgress<string> progress,System.Threading.CancellationToken token)
+    {
+        using var request=new HttpRequestMessage(HttpMethod.Get, release.Url);
+        request.Headers.Accept.ParseAdd("application/octet-stream");
+        using var response=await Http.SendAsync(request,HttpCompletionOption.ResponseHeadersRead,token);
         response.EnsureSuccessStatusCode();
         if(response.RequestMessage?.RequestUri?.Scheme!="https" || release.Size is <=0 or > 1073741824) throw new InvalidDataException(L.T("Проверь размер и источник","Check size and source"));
-        await using var input=await response.Content.ReadAsStreamAsync(timeout.Token);
+        await using var input=await response.Content.ReadAsStreamAsync(token);
         await using var output=File.Create(path);
         using var hash=IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         byte[] buffer=new byte[131072];
         int last=-1, count;
-        while((count=await input.ReadAsync(buffer,timeout.Token))!=0) {
+        while(true) {
+            try { count=await input.ReadAsync(buffer,token); }
+            catch(IOException ex) { throw new HttpRequestException(ex.Message,ex); }
+            if(count==0)break;
             if(output.Position+count>release.Size) throw new InvalidDataException(L.T("Превышен размер файла","File size exceeded"));
-            await output.WriteAsync(buffer.AsMemory(0,count),timeout.Token);
+            await output.WriteAsync(buffer.AsMemory(0,count),token);
             hash.AppendData(buffer,0,count);
             int pct=(int)(output.Position*100/release.Size);
             if(last!=pct) { progress.Report((L.En?$"Downloading {label} · {pct}%":$"Загрузка {label} · {pct}%")); last=pct; }
         }
-        if(output.Position!=release.Size || Convert.ToHexString(hash.GetHashAndReset())!=release.Hash)
+        if(output.Position!=release.Size)
+            throw new EndOfStreamException(L.T("Загрузка прервана до получения всего файла.","Download ended before the entire file arrived."));
+        if(Convert.ToHexString(hash.GetHashAndReset())!=release.Hash)
             throw new InvalidDataException(L.T("Ошибка проверки SHA-256","SHA-256 mismatch"));
     }
     public void InstallNew(string package, Release release, string stage)
