@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GTA VI Hub · Статистика</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1080px;padding:5vw 24px;background:#111517;color:#eff4f5;font:16px/1.5 system-ui;font-variant-numeric:tabular-nums}
+header,section,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:24px}i{color:#80dfcf;font-size:36px;font-weight:950;letter-spacing:-4px;margin-right:12px}
+button{font:inherit;background:#80dfcf;color:#132823;border:0;border-radius:6px;padding:8px 18px;cursor:pointer}
+p,footer,small{color:#afbdc3}h2{font-size:18px;margin:0 0 18px}article{padding:20px;background:#1d2327;border:1px solid #343d41;border-radius:10px;flex:1;min-width:155px}
+strong{display:block;font-size:32px}section{align-items:stretch;margin:16px 0}section:last-of-type article{min-width:min(320px,100%)}
+#chart{display:flex;height:175px;align-items:end;gap:4px;border-bottom:1px solid #718185}
+#chart span{flex:1;background:#80dfcf;border-radius:3px 3px 0 0;min-height:2px}
+#chart span:hover,#chart span:focus{background:#ffb270}progress{width:100%;accent-color:#80dfcf;height:10px;margin-bottom:10px}
+footer,small{font-size:14px}#time{margin:0 0 24px}#tip{min-height:28px;color:#80dfcf}
+</style>
+<header><h1><i>VI</i> GTA VI Hub · Статистика</h1><button id="reload">Обновить</button></header>
+<p id="time" role="status">Загружаю данные…</p>
+<section id="counts"></section>
+<article><h2>Активные установки за 30 дней</h2><div id="tip"></div><div id="chart"></div><div class="line"><small id="from"></small><small>Сегодня</small></div></article>
+<section><article><h2>Запуски сборок за 30 дней</h2><div id="builds"></div></article>
+<article><h2>Последняя версия на установке</h2><div id="versions"></div></article></section>
+<footer>Учтены только установки с согласием на статистику. День начинается в 00:00 UTC. Вернувшиеся — установки с активностью в разные дни за последние 30 дней. Запуск лаунчера учитывается, даже если игра не открылась.</footer>
+<script>
+const el=id=>document.getElementById(id);
+function add(parent,tag,text){const node=document.createElement(tag);node.textContent=text;parent.append(node);return node}
+function bars(id,data){
+ const box=el(id);box.replaceChildren();
+ const total=data.reduce((s,[,n])=>s+n,0);
+ if(!total){add(box,"p","Пока нет данных");return}
+ for(const [key,count] of data){
+  const line=add(box,"div","");line.className="line";add(line,"span",key);add(line,"b",count||0);
+  const bar=add(box,"progress","");bar.max=total;bar.value=count||0;bar.setAttribute("aria-label",key)
+ }
+}
+async function load(){
+ el("reload").disabled=true;
+ try{
+  const res=await fetch("/stats",{cache:"no-store"});if(!res.ok)throw Error();
+  const d=await res.json(),box=el("counts");box.replaceChildren();
+  for(const [key,n] of [["Сегодня",d.today],["За 7 дней",d.weekly],["За 30 дней",d.monthly],["Вернувшиеся",d.returning_count],["Запуски хаба · 30 дн.",d.days.reduce((s,x)=>s+x.starts,0)]]){
+   const card=add(box,"article","");add(card,"small",key);add(card,"strong",n)
+  }
+  const chart=el("chart");chart.replaceChildren();
+  const max=Math.max(1,...d.days.map(x=>x.active));
+  for(let i=29;i>=0;i--){
+   const date=new Date(Date.parse(d.date)-i*86400000).toISOString().slice(0,10);
+   if(i===29)el("from").textContent=date;
+   const row=d.days.find(x=>x.day===date)||{active:0,starts:0};
+   const bar=add(chart,"span","");bar.tabIndex=0;bar.style.height=100*row.active/max+"%";
+   const hint=date+" · Установок "+row.active+" · Запусков хаба "+row.starts;
+   bar.setAttribute("aria-label",hint);bar.onfocus=bar.onmouseenter=()=>el("tip").textContent=hint;
+   if(!i)bar.onfocus()
+  }
+  bars("versions",d.versions.map(x=>[x.version,x.total]));bars("builds",Object.entries(d.builds).sort((a,b)=>b[1]-a[1]));
+  el("time").textContent="Данные на "+new Date().toLocaleString("ru-RU")
+ }catch{el("time").textContent="Не удалось получить данные. Проверь подключение и доступ."}
+ finally{el("reload").disabled=false}
+}
+el("reload").onclick=load;load();
+</script></html>

@@ -1,0 +1,12 @@
+CREATE TABLE IF NOT EXISTS activity (
+    day TEXT NOT NULL,
+    installation TEXT NOT NULL,
+    version TEXT NOT NULL,
+    starts INTEGER NOT NULL DEFAULT 0,
+    darner INTEGER NOT NULL DEFAULT 0,
+    foxhound INTEGER NOT NULL DEFAULT 0,
+    lmb INTEGER NOT NULL DEFAULT 0,
+    minixs INTEGER NOT NULL DEFAULT 0,
+    vodka INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (day, installation)
+) WITHOUT ROWID;

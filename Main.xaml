@@ -407,6 +407,8 @@
        </DockPanel>
        <CheckBox Name="AutoStart" Foreground="White" VerticalContentAlignment="Center" Margin="0,24,0,8" Content="{DynamicResource Ui52}"/>
       <CheckBox Name="PreviewBuilds" Foreground="White" VerticalContentAlignment="Center" Margin="0,0,0,8" Content="{DynamicResource PreviewLabel}" ToolTip="{DynamicResource PreviewHint}"/>
+      <CheckBox Name="ShareStats" Foreground="White" VerticalContentAlignment="Center" Margin="0,0,0,4" Content="{DynamicResource ShareStatsLabel}"/>
+      <TextBlock Text="{DynamicResource StatsInfo}" TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource Muted}" Margin="0,0,0,10"/>
       <CheckBox Name="SkipIntro" Foreground="White" VerticalContentAlignment="Center" Content="{DynamicResource Ui53}"/>
      </StackPanel>
     </ScrollViewer>

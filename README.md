@@ -162,3 +162,13 @@ GTA VI Hub's original code and materials are licensed under the GNU General Publ
 > GTA VI Hub by gand0shka — https://github.com/gand0shka/GTA-VI-Hub
 
 See [LICENSE](LICENSE) for the full GPLv3 terms, including the warranty disclaimer and the requirements for conveying object code.
+
+## Статистика запусков / Usage statistics
+
+RU · Отправка выключена до согласия. При согласии хаб отправляет на Cloudflare Workers случайный ID установки, версию хаба и тип события (открытие хаба или запуск Darner, Foxhound, LMB, MiniXS, Vodka). ID хранится в hub-settings.json. Отключение в настройках удаляет локальный ID и прекращает отправку. При повторном включении создаётся новый ID.
+
+Сервер хранит в D1 дневные счётчики за 30 календарных дней по UTC. Cloudflare обрабатывает IP при подключении. Код хаба не передаёт имена, пути, сейвы и идентификаторы оборудования, сервер не записывает IP в D1. Закрытая панель показывает агрегаты по согласившимся установкам. Один человек может использовать несколько установок.
+
+EN · Reporting is off until you opt in. The hub sends a random installation ID, hub version and event type (opening the hub or launching Darner, Foxhound, LMB, MiniXS or Vodka) to Cloudflare Workers. Opting out in Settings stops reporting and removes the ID from hub-settings.json. Opting in again creates a new ID.
+
+D1 stores daily counters for 30 UTC calendar days. Cloudflare processes connection IPs. The hub sends no names, paths, saves or hardware IDs, and the worker stores no IPs in D1. The private dashboard counts consenting installations. One person may use several installations.

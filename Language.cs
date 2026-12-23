@@ -53,6 +53,8 @@ public partial class Main
         Resources["Ui50"]=L.T("Длительность заставки","Intro duration");
         Resources["Ui51"]=L.T("Нажми для просмотра со звуком","Click to preview with sound");
         Resources["Ui52"]=L.T("Открывать GTA VI Hub при входе в Windows","Start GTA VI Hub when I sign in to Windows");
+        Resources["ShareStatsLabel"]=L.T("Делиться статистикой запусков","Share launch statistics");
+        Resources["StatsInfo"]=StatsInfo;
         Resources["PreviewLabel"]=L.T("Получать тестовые сборки","Include pre-release builds");
         Resources["PreviewHint"]=L.T("Показывать Alpha, Beta и RC в каталоге и обновлениях. Установка только вручную.","Show Alpha, Beta and RC in the catalog and updates. Manual installation only.");
         Resources["Ui53"]=L.T("Пропускать заставку хаба и звук запуска","Skip intro and startup sound");

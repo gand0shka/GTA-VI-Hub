@@ -10,3 +10,8 @@ translations/
 Removed/
 check.txt
 *.log
+.wrangler/
+.dev.vars*
+wrangler.remote.json
+analytics-id.txt
+analytics/deploy-status.txt

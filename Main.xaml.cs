@@ -85,7 +85,7 @@ static class Program
             }
             var window=new Main();
             if(!window.preferences.SkipIntro) window.PrepareIntro();
-            window.Loaded+=async (_,_)=>{ await window.StartupCheck(); };
+            window.Loaded+=async (_,_)=>{ window.ApplyMetrics(); await window.StartupCheck(); await window.OfferMetrics(); };
             return app.Run(window);
         } catch(Exception e) {
             if(args.Contains("--check")) File.WriteAllText(Path.Combine(Port.Folder,"check.txt"),e.ToString());
@@ -532,6 +532,7 @@ public partial class Main:Window
             }
             var process=Process.Start(direct?DirectStart(item.Target):new ProcessStartInfo(item.Path){UseShellExecute=true});
             RecordLaunch(item,process);
+            _=CountEvent(item.Port?.Name);
         }
         catch(Exception ex){_=Prompt(L.T("Не удалось запустить сборку","Could not launch build"),ex.Message,null,item);}
     }

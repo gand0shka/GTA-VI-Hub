@@ -1,0 +1,10 @@
+{
+  "name":"gta-vi-hub-stats",
+  "main":"worker.js",
+  "compatibility_date":"2026-01-01",
+  "workers_dev":true,
+  "preview_urls":false,
+  "observability":{"enabled":false},
+  "triggers":{"crons":["0 0 * * *"]},
+  "d1_databases":[{"binding":"DB","database_name":"gta-vi-hub-stats","database_id":"00000000-0000-0000-0000-000000000000"}]
+}

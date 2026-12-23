@@ -16,7 +16,7 @@ namespace Launch;
 
 public partial class Main
 {
-    internal record Preferences(int Theme=0,bool SkipIntro=false,int IntroSeconds=3,string? GameFolder=null,string? Language=null,bool Previews=false);
+    internal record Preferences(int Theme=0,bool SkipIntro=false,int IntroSeconds=3,string? GameFolder=null,string? Language=null,bool Previews=false,bool? ShareStats=null,string? StatsId=null);
     internal Preferences preferences=new();
     readonly string config=Path.Combine(Port.Folder,"hub-settings.json");
     readonly string startup=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup),"GTA VI Hub.lnk");
@@ -130,7 +130,8 @@ public partial class Main
             string? game=GamePath.Text==L.T("Не выбрана","Not selected")?null:GamePath.Text;
             var changed=game!=Port.Game;
             if(changed && !Port.ValidGame(game))throw new IOException(L.T("В папке нет ","Folder does not contain ")+Port.GameName);
-            var next=new Preferences(preview,SkipIntro.IsChecked==true,introSeconds,game,English.IsChecked==true?"en":"ru",PreviewBuilds.IsChecked==true);
+            var next=new Preferences(preview,SkipIntro.IsChecked==true,introSeconds,game,English.IsChecked==true?"en":"ru",PreviewBuilds.IsChecked==true,
+                ShareStats.IsChecked==true,StatsKey(ShareStats.IsChecked==true,preferences.StatsId));
             bool channelChanged=next.Previews!=preferences.Previews;
             bool languageChanged=L.En!=(English.IsChecked==true);
             File.WriteAllText(config+".tmp",JsonSerializer.Serialize(next));
@@ -147,6 +148,7 @@ public partial class Main
             }
             File.Move(config+".tmp",config,true);
             preferences=next;
+            ApplyMetrics();
             Port.Game=game;
             SyncDesktopIcon();
             ClosePanel();
@@ -293,6 +295,7 @@ public partial class Main
         ChooseDuration(preferences.IntroSeconds);
         RefreshSaves();
         GamePath.Text=Port.Game??L.T("Не выбрана","Not selected");
+        ShareStats.IsChecked=preferences.ShareStats==true;
         SkipIntro.IsChecked=preferences.SkipIntro;
         PreviewBuilds.IsChecked=preferences.Previews;
         startupAtOpen=File.Exists(startup);
