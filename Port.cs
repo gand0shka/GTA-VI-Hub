@@ -14,7 +14,28 @@ using System.IO.Compression;
 
 namespace Launch;
 
-record Release(Version Version, Uri Url, string Hash, long Size, string Notes = "", string Tag = "");
+sealed record BuildId(Version Core,string Stage="",int Number=0):IComparable<BuildId>
+{
+    static int Rank(string stage)=>stage switch { "alpha"=>0,"beta"=>1,"rc"=>2,_=>3 };
+    public int CompareTo(BuildId? other) {
+        if(other==null)return 1;
+        int n=Core.CompareTo(other.Core);
+        if(n!=0)return n;
+        n=Rank(Stage).CompareTo(Rank(other.Stage));
+        return n!=0?n:Number.CompareTo(other.Number);
+    }
+    public override string ToString()=>Stage==""?Core.ToString():$"{Core}-{Stage}.{Number}";
+    public static bool TryParse(string? text,out BuildId result) {
+        result=null!;
+        var m=Regex.Match(text??"", @"^[vV]?(\d+(?:\.\d+){1,3})(?:-(alpha|beta|rc)[.-]?(\d+))?$",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
+        if(!m.Success || !Version.TryParse(m.Groups[1].Value,out var core))return false;
+        int number=0;
+        if(m.Groups[3].Success && !int.TryParse(m.Groups[3].Value,out number))return false;
+        result=new(core,m.Groups[2].Value.ToLowerInvariant(),number);
+        return true;
+    }
+}
+record Release(BuildId Version, Uri Url, string Hash, long Size, string Notes = "", string Tag = "");
 partial record Port(string Name, string Relative, string Repo, string Asset, string Original, string Fingerprint)
 {
     internal static readonly string Folder = Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory);
@@ -52,13 +73,15 @@ partial record Port(string Name, string Relative, string Repo, string Asset, str
         }
     }
     public string DirectoryPath => Path.GetDirectoryName(Exe)!;
-    public bool Github => Name is "Vodka" or "LMB" or "GTA VI Hub";
+    internal string Source => Name=="Vodka" ? "git.vodka.build" : Github ? "GitHub" :
+        Repo.StartsWith("github/") ? L.T("Зеркало GTA HUB","GTA HUB mirror") : "GTA HUB";
+    public bool Github => Name is "LMB" or "GTA VI Hub";
     public static readonly Port[] All = {
         new("LMB",@"LMB\larp-launcher.exe","larp-more-better/larp-more-better","lmb.zip","",""),
         new("Darner", @"Darner\darner.exe","TrustNo1/Darner","darner.exe","2026.12.16.03","F67F8126A127C9384F79D2CAA042D4B720AB6F855879ABF397562E6A0BB02435"),
         new("MiniXS",@"MiniXS\MiniXS.exe","github/Androtim--MiniVI","MiniXS.exe","2.2.1","4B449AF4ED1EC949A95CC10D3236E14208C269F391FF5DD54030F4C98E47E584"),
         new("Foxhound",@"Foxhound-v0.8.3.5\Foxhound.exe","github/readmet3xt-lab--foxhound","foxhound-windows-x64.zip","0.8.3.5","67F7BD86701A588FD7DF55D333B9CB48776DAD85FB20CBC9618BA40C435E291A"),
-        new("Vodka",@"Vodka-v0.7.7\vodka.exe","skuza-oss/vodka","vodka-win64.zip","0.7.7","185F9C0A669D08FD0C0A15D0C1CEE5BC3661D1EEAE5AAADB870FB01C43A14185")
+        new("Vodka",@"Vodka-v0.7.7\vodka.exe","skuza/vodka","vodka-win64.zip","0.7.7","185F9C0A669D08FD0C0A15D0C1CEE5BC3661D1EEAE5AAADB870FB01C43A14185")
     };
     public bool Matches(string target)
     {
@@ -79,19 +102,19 @@ partial record Port(string Name, string Relative, string Repo, string Asset, str
         return Convert.ToHexString(SHA256.HashData(stream));
     }
     string Stamp => Path.Combine(Folder,Name+".version");
-    public Version? Installed()
+    public BuildId? Installed()
     {
         var hash=Digest(Exe);
-        if(hash==Fingerprint) return Version.Parse(Original);
+        if(hash==Fingerprint) return new(Version.Parse(Original));
         if(File.Exists(Stamp) && File.ReadAllLines(Stamp) is [var version,var saved] && saved==hash)
-            return Version.Parse(version);
+            return BuildId.TryParse(version,out var id)?id:null;
         return null;
     }
-    public async Task<Release> Latest(Version? local)
+    public async Task<Release> Latest(BuildId? local,bool previews=false)
     {
         for(int attempt=0;;attempt++) {
-            try { return await QueryRelease(local); }
-            catch(HttpRequestException e) when(Github && e.StatusCode is System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.TooManyRequests) {
+            try { return await QueryRelease(local,previews); }
+            catch(HttpRequestException e) when(Github && !previews && e.StatusCode is System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.TooManyRequests) {
                 return await WebRelease(local);
             }
             catch(Exception error) when(attempt<2 && (error is TaskCanceledException or HttpRequestException or JsonException)) {
@@ -104,7 +127,7 @@ partial record Port(string Name, string Relative, string Repo, string Asset, str
         ? [$"LarpMoreBetter-{tag.TrimStart('v','V')}.zip",$"larp-more-better-{tag}-universal.zip"]
         : [Asset];
     // Public release pages remain available when a shared IP exhausts the API quota.
-    internal async Task<Release> WebRelease(Version? local)
+    internal async Task<Release> WebRelease(BuildId? local)
     {
         using var limit=new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(25));
         var token=limit.Token;
@@ -114,7 +137,7 @@ partial record Port(string Name, string Relative, string Repo, string Asset, str
         var final=page.RequestMessage!.RequestUri!;
         string tag=final.Segments.Last();
         if(!final.AbsoluteUri.Equals(root+"/tag/"+tag,StringComparison.OrdinalIgnoreCase) ||
-           !Regex.IsMatch(tag,@"^v?\d+(\.\d+){1,3}$") || !Version.TryParse(tag.TrimStart('v'),out var version))
+           !Regex.IsMatch(tag,@"^v?\d+(\.\d+){1,3}$") || !BuildId.TryParse(tag,out var version))
             throw new InvalidDataException(L.T("Не удалось определить стабильный релиз GitHub.","No stable GitHub release found."));
         string html=await page.Content.ReadAsStringAsync(token);
         var body=Regex.Match(html,@"<div[^>]*class=""[^""]*markdown-body[^""]*""[^>]*>(.*?)</div>",RegexOptions.Singleline);
@@ -124,7 +147,7 @@ partial record Port(string Name, string Relative, string Repo, string Asset, str
         var name=PackageNames(tag).FirstOrDefault(n=>assets.Contains("href=\""+new Uri($"{root}/download/{tag}/{n}").AbsolutePath+"\"",StringComparison.OrdinalIgnoreCase))
             ??throw new InvalidDataException(L.T("Нет полного пакета для ","No full package for ")+Name+" "+tag);
         var url=new Uri($"{root}/download/{tag}/{name}");
-        if(local!=null && version<=local)return new(version,url,"",0,notes,tag);
+        if(local!=null && version.CompareTo(local)<=0)return new(version,url,"",0,notes,tag);
         var row=assets.Split("</li>").SingleOrDefault(x=>x.Contains("href=\""+url.AbsolutePath+"\"",StringComparison.OrdinalIgnoreCase));
         var digest=Regex.Match(row??"",@">sha256:([a-fA-F0-9]{64})<");
         if(!digest.Success)throw new InvalidDataException(L.T("GitHub не показал SHA-256 для ","GitHub did not provide SHA-256 for ")+name);
@@ -136,26 +159,45 @@ partial record Port(string Name, string Relative, string Repo, string Asset, str
             throw new InvalidDataException(L.T("Не удалось проверить размер ZIP.","Could not verify ZIP size."));
         return new(version,url,digest.Groups[1].Value.ToUpperInvariant(),size,notes,tag);
     }
-    async Task<Release> QueryRelease(Version? local)
+    async Task<Release> QueryRelease(BuildId? local,bool previews)
     {
-        using var timeout=new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(7));
-        var api=Github?"https://api.github.com/repos/":"https://git.gtahub.st/api/v1/repos/";
-        var json=await Http.GetStringAsync(api+Repo+"/releases/latest",timeout.Token);
+        using var timeout=new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(Name=="Vodka"?18:7));
+        var host=Github?"api.github.com":Name=="Vodka"?"git.vodka.build":"git.gtahub.st";
+        var api="https://"+host+(Github?"/repos/":"/api/v1/repos/");
+        var suffix=previews?(Github?"?per_page=50":"?limit=50"):"/latest";
+        var json=await Http.GetStringAsync(api+Repo+"/releases"+suffix,timeout.Token);
         using var doc=JsonDocument.Parse(json);
-        var root=doc.RootElement;
+        JsonElement root=default;
+        BuildId? version=null;
+        foreach(var item in previews?doc.RootElement.EnumerateArray().ToArray():new[]{doc.RootElement}) {
+            if(item.GetProperty("draft").GetBoolean())continue;
+            var name=item.GetProperty("tag_name").GetString();
+            if(!BuildId.TryParse(name,out var id))continue;
+            if(!previews && (item.GetProperty("prerelease").GetBoolean() || id.Stage!=""))continue;
+            if(version!=null && id.CompareTo(version)<=0)continue;
+            if(previews && !item.GetProperty("assets").EnumerateArray().Any(a=>PackageNames(name!).Contains(a.GetProperty("name").GetString())))continue;
+            root=item;
+            version=id;
+        }
+        if(version==null)throw new InvalidDataException(L.T("Нет подходящей сборки","No matching build"));
         var tag=root.GetProperty("tag_name").GetString()!;
-        if(root.GetProperty("prerelease").GetBoolean() || root.GetProperty("draft").GetBoolean() ||
-           !Version.TryParse(tag.TrimStart('v','V'),out var version)) throw new InvalidDataException(L.T("Проверь канал релиза","Check release channel"));
         var files=root.GetProperty("assets").EnumerateArray().ToArray();
         var asset=PackageNames(tag).Select(n=>files.SingleOrDefault(x=>x.GetProperty("name").GetString()==n))
             .FirstOrDefault(x=>x.ValueKind==JsonValueKind.Object);
         if(asset.ValueKind!=JsonValueKind.Object)throw new InvalidDataException(L.T("Нет полного пакета для ","No full package for ")+Name+" "+tag);
         var url=new Uri(asset.GetProperty(Github?"url":"browser_download_url").GetString()!);
-        if(url.Scheme!="https" || url.Host!=(Github?"api.github.com":"git.gtahub.st")) throw new InvalidDataException(L.T("Адрес загрузки изменился","Download URL changed"));
+        if(url.Scheme!="https" || url.Host!=host || !url.IsDefaultPort) throw new InvalidDataException(L.T("Адрес загрузки изменился","Download URL changed"));
         var notes=root.GetProperty("body").GetString()??"";
-        if(local!=null && version<=local) return new(version,url,"",0,notes,tag);
+        if(local!=null && version.CompareTo(local)<=0) return new(version,url,"",0,notes,tag);
         string hash;
         if(Github) hash=asset.GetProperty("digest").GetString()?.Replace("sha256:","")??"";
+        else if(Name=="Vodka") {
+            var folder=new Uri($"https://{host}/{Repo}/releases/download/{tag}/");
+            if(url!=new Uri(folder,Asset))throw new InvalidDataException(L.T("Изменился путь Vodka","Vodka path changed"));
+            var sums=await Http.GetStringAsync(new Uri(folder,"SHA256SUMS.txt"),timeout.Token);
+            var matches=Regex.Matches(sums,@"(?m)^([a-fA-F0-9]{64})[ \t]+\*?"+Regex.Escape(Asset)+@"[ \t]*\r?$");
+            hash=matches.Count==1?matches[0].Groups[1].Value:"";
+        }
         else if(Name=="MiniXS") {
             string sha=await Http.GetStringAsync(url+".sha256",timeout.Token);
             hash=Regex.Match(sha.Trim(),@"^[a-fA-F0-9]{64}\b").Value;
@@ -263,10 +305,10 @@ partial record Port(string Name, string Relative, string Repo, string Asset, str
         }
         return (payload,keys);
     }
-    public void Apply(string package,Release release,Version current,string stage)
+    public void Apply(string package,Release release,BuildId current,string stage)
     {
         ValidateDestination();
-        if(Digest(package)!=release.Hash || Installed()!=current || release.Version<=current)
+        if(Digest(package)!=release.Hash || Installed()!=current || release.Version.CompareTo(current)<=0)
             throw new InvalidDataException(L.T("Файлы изменились. Повтори проверку.","Files changed. Check again."));
         var (payload,keys)=Extract(package,stage);
         foreach(var key in keys.Where(x=>x.EndsWith(".exe"))) {

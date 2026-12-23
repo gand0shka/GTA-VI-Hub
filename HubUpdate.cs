@@ -34,8 +34,8 @@ public partial class Main
         HubUpdate.IsEnabled=false;
         HubState.Text=L.T("Проверяю GitHub…","Checking GitHub…");
         try {
-            var release=await HubSource.Latest(HubCurrent);
-            available=release.Version>HubCurrent?release:null;
+            var release=await HubSource.Latest(new BuildId(HubCurrent));
+            available=release.Version.Core>HubCurrent?release:null;
             HubUpdate.Content=available==null?L.T("Проверить","Check"):L.T("Обновить хаб","Update hub");
             HubState.Text=available==null?L.T("Установлена последняя версия","Up to date"):(L.En?$"Available {release.Tag} · {release.Size/1048576d:F1} MB":$"Доступна {release.Tag} · {release.Size/1048576d:F1} МБ");
             if(available!=null) {
@@ -87,7 +87,7 @@ public partial class Main
             hubCancel=null;
             HubUpdate.IsEnabled=false;
             HubState.Text=L.T("Проверяю новую версию…","Verifying new version…");
-            await Task.Run(()=>ReplaceHub(stage,zip,release.Version));
+            await Task.Run(()=>ReplaceHub(stage,zip,release.Version.Core));
             done=true;
         } catch(OperationCanceledException) when(cancel.IsCancellationRequested) {
             HubState.Text=L.T("Загрузка отменена","Download canceled");

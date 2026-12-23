@@ -39,7 +39,7 @@ record Entry(string Path,string Target,Port? Port,ImageSource Icon)
         "Vodka" when Target.EndsWith(".cmd") => L.T("Прямой запуск Series X в 2560×1440 с лимитом 60 FPS. Аппаратная трассировка и моды отключены.","Launch Series X at 2560×1440 with a 60 FPS cap. Hardware ray tracing and mods are off."),
         _ => L.T("Запуск файла  ·  ","Launch file  ·  ")+Target
     };
-    public Version? Current;
+    public BuildId? Current;
     public Release? Next;
 }
 static class Program
@@ -429,8 +429,8 @@ public partial class Main:Window
         Builds.Items.Refresh();
         await Task.WhenAll(items.Where(i=>i.Port!=null).GroupBy(i=>i.Port!).Select(async group=>{
             var port=group.Key;
-            Version? local=null;
-            string DisplayVersion() => local!=null && port.Name=="Darner" ? $"{local.Major}.{local.Minor:00}.{local.Build:00}.{local.Revision:00}" : local?.ToString()??"";
+            BuildId? local=null;
+            string DisplayVersion() => local!=null && port.Name=="Darner" && local.Stage=="" ? $"{local.Core.Major}.{local.Core.Minor:00}.{local.Core.Build:00}.{local.Core.Revision:00}" : local?.ToString()??"";
             try {
                 local=await Task.Run(port.Installed);
                 foreach(var i in group)i.Current=local;
@@ -439,17 +439,17 @@ public partial class Main:Window
                     item.Detail=port.Name+L.T(" · Проверяю обновления…"," · Checking for updates…");
                 }
                 RefreshRows();
-                var latest=await port.Latest(local);
+                var latest=await port.Latest(local,preferences.Previews);
                 if(local==null && port.Asset.EndsWith(".exe") && await Task.Run(()=>Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(port.Exe))))==latest.Hash) local=latest.Version;
                 foreach(var i in group) {
                     i.Latest=latest;
                     i.Current=local;
-                    i.Next=local!=null && latest.Version>local ? latest:null;
+                    i.Next=local!=null && latest.Version.CompareTo(local)>0 ? latest:null;
                     string display=DisplayVersion();
                     i.Status=local==null?L.T("Сверить версию","Check version"):i.Next!=null?"↑ "+latest.Version:"v"+display;
                     i.Tone=i.Next!=null?"#F2C885":"#C2CACC";
                     i.Detail=local==null?(L.En?$"File modified manually. Latest release {latest.Version}":$"Файл изменён вручную. Последний релиз {latest.Version}"):i.Next!=null?(L.En?$"{port.Name}  {display} → {latest.Version}   ·   {latest.Size/1048576.0:F1} MB":$"{port.Name}  {display} → {latest.Version}   ·   {latest.Size/1048576.0:F1} МБ"):(L.En?$"{port.Name}  {display}   ·   Up to date":$"{port.Name}  {display}   ·   Обновлений нет");
-                    i.Detail+=port.Repo.StartsWith("github/")?L.T("   ·   Зеркало GTA HUB","   ·   GTA HUB mirror"):port.Github?"   ·   GitHub":"   ·   GTA HUB";
+                    i.Detail+="   ·   "+port.Source;
                 }
             } catch(Exception e) {
                 foreach(var i in group) {
@@ -467,7 +467,7 @@ public partial class Main:Window
     }
     async Task Install()
     {
-        if(Selected is not { Port:Port port, Next:Release release, Current:Version version } || installing || checking) return;
+        if(Selected is not { Port:Port port, Next:Release release, Current:BuildId version } || installing || checking) return;
         if(!await Prompt(L.T("Обновить сборку?","Update build?"),(L.En?$"Version {version} → {release.Version} for all profiles.\nSource — {release.Url.Host}\n\nPrevious files will be saved in Archive - old builds.":$"Версия {version} → {release.Version} для всех профилей.\nИсточник — {release.Url.Host}\n\nПредыдущие файлы сохранятся в папке Archive - old builds."),L.T("Обновить","Update"),Selected)) return;
         var chosen=Selected.Path;
         string stage=Path.Combine(port.StageRoot,"update-"+Guid.NewGuid().ToString("N"));

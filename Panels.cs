@@ -16,7 +16,7 @@ namespace Launch;
 
 public partial class Main
 {
-    internal record Preferences(int Theme=0,bool SkipIntro=false,int IntroSeconds=3,string? GameFolder=null,string? Language=null);
+    internal record Preferences(int Theme=0,bool SkipIntro=false,int IntroSeconds=3,string? GameFolder=null,string? Language=null,bool Previews=false);
     internal Preferences preferences=new();
     readonly string config=Path.Combine(Port.Folder,"hub-settings.json");
     readonly string startup=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup),"GTA VI Hub.lnk");
@@ -130,7 +130,8 @@ public partial class Main
             string? game=GamePath.Text==L.T("Не выбрана","Not selected")?null:GamePath.Text;
             var changed=game!=Port.Game;
             if(changed && !Port.ValidGame(game))throw new IOException(L.T("В папке нет ","Folder does not contain ")+Port.GameName);
-            var next=new Preferences(preview,SkipIntro.IsChecked==true,introSeconds,game,English.IsChecked==true?"en":"ru");
+            var next=new Preferences(preview,SkipIntro.IsChecked==true,introSeconds,game,English.IsChecked==true?"en":"ru",PreviewBuilds.IsChecked==true);
+            bool channelChanged=next.Previews!=preferences.Previews;
             bool languageChanged=L.En!=(English.IsChecked==true);
             File.WriteAllText(config+".tmp",JsonSerializer.Serialize(next));
             if(AutoStart.IsChecked==true && !startupAtOpen) {
@@ -157,7 +158,7 @@ public partial class Main
                 LabLabel.ToolTip=LabHint();
                 OrderEntries();
             }
-            if(changed||languageChanged){ReadLinks(Selected?.Path);await Check();}
+            if(changed||languageChanged||channelChanged){ReadLinks(Selected?.Path);await Check();}
         } catch(Exception e){_=Prompt(L.T("Ошибка сохранения","Could not save"),e.Message);}
     }
 
@@ -293,6 +294,7 @@ public partial class Main
         RefreshSaves();
         GamePath.Text=Port.Game??L.T("Не выбрана","Not selected");
         SkipIntro.IsChecked=preferences.SkipIntro;
+        PreviewBuilds.IsChecked=preferences.Previews;
         startupAtOpen=File.Exists(startup);
         AutoStart.IsChecked=startupAtOpen;
         Library.IsEnabled=false;

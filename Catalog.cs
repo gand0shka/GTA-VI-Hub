@@ -46,7 +46,7 @@ public partial class Main
             var title=new TextBlock { Text=port.Name, FontSize=20, FontWeight=FontWeights.Medium };
             title.SetResourceReference(TextBlock.ForegroundProperty,"Accent");
             text.Children.Add(title);
-            var source=port.Github?"GitHub":port.Repo.StartsWith("github/")?L.T("Зеркало GTA HUB","GTA HUB mirror"):"GTA HUB";
+            var source=port.Source;
             var detail=new TextBlock { TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,6,0,0) };
             detail.SetResourceReference(TextBlock.ForegroundProperty,"Muted");
             text.Children.Add(detail);
@@ -75,7 +75,7 @@ public partial class Main
                 action.IsEnabled=false;
                 action.Click-=Retry;
                 try {
-                    var release=await port.Latest(null);
+                    var release=await port.Latest(null,preferences.Previews);
                     detail.Text=(L.En?$"{source} · {release.Tag} · {release.Size/1048576d:F1} MB":$"{source} · {release.Tag} · {release.Size/1048576d:F1} МБ");
                     action.Content=L.T("Скачать","Download");
                     action.Click+=async (_,_)=>await GetBuild(port,release);

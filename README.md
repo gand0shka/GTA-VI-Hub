@@ -44,7 +44,7 @@
 
 ## Обновление хаба
 
-При запуске хаб проверяет стабильные релизы на GitHub. Если GitHub API отвечает 403 или 429, хаб проверяет обновления GTA VI Hub, LMB и Vodka через страницы релизов GitHub. Для загрузки по-прежнему нужны размер файла и контрольная сумма SHA-256. Если доступна новая версия, после заставки и проверки сборок хаб покажет изменения и предложит **Обновить** или отложить установку. Нажмите **Позже**, чтобы продолжить работу. До следующего запуска предложение не повторится. Для ручной установки нажмите стрелку вместо шестерёнки и выберите **Обновить хаб**. Перед подтверждением сохраните изменения настроек. ZIP проверяется по SHA-256 из GitHub. После самопроверки хаб сохраняет предыдущие файлы в Hub-backup-… и перезапускается. Для установки нужна запись в папку хаба.
+При запуске хаб проверяет стабильные релизы на GitHub. Если GitHub API отвечает 403 или 429, хаб проверяет обновления GTA VI Hub и LMB через страницы релизов GitHub. Для загрузки по-прежнему нужны размер файла и контрольная сумма SHA-256. Если доступна новая версия, после заставки и проверки сборок хаб покажет изменения и предложит **Обновить** или отложить установку. Нажмите **Позже**, чтобы продолжить работу. До следующего запуска предложение не повторится. Для ручной установки нажмите стрелку вместо шестерёнки и выберите **Обновить хаб**. Перед подтверждением сохраните изменения настроек. ZIP проверяется по SHA-256 из GitHub. После самопроверки хаб сохраняет предыдущие файлы в Hub-backup-… и перезапускается. Для установки нужна запись в папку хаба.
 
 В версиях до 1.1.2 закройте хаб и распакуйте ZIP поверх предыдущей версии вручную.
 
@@ -75,7 +75,9 @@
 
 ## Каталог
 
-Darner доступен через GTA HUB, MiniXS и Foxhound через зеркала GTA HUB, Vodka и LMB через GitHub. Хаб показывает источник, версию и размер файла. Нажмите **Скачать** и проверьте папку в окне подтверждения. Разместите хаб отдельно от игры, в папке с правом записи. Для Darner также нужна запись в папку игры.
+В настройках включите **Получать тестовые сборки**, чтобы видеть предварительные версии в каталоге и при проверке обновлений. По умолчанию доступны только стабильные версии. Установка требует подтверждения. Сам хаб обновляется только до стабильных версий.
+
+Darner доступен через GTA HUB, MiniXS и Foxhound через зеркала GTA HUB, LMB через GitHub, Vodka через [git.vodka.build](https://git.vodka.build/skuza/vodka/releases). Хаб показывает источник, версию и размер файла. Нажмите **Скачать** и проверьте папку в окне подтверждения. Разместите хаб отдельно от игры, в папке с правом записи. Для Darner также нужна запись в папку игры.
 
 | Сборка | Установка и первый запуск |
 | --- | --- |
@@ -127,6 +129,8 @@ Vodka-v0.7.7/vodka.exe
 ## English quick start
 
 [Download the Windows x64 ZIP](https://github.com/gand0shka/GTA-VI-Hub/releases/latest/download/GTA-VI-Hub-win-x64.zip), extract it to a writable folder outside the game directory and run **GTA VI Hub.exe**. To switch languages, open Settings, choose **Русский** or **English** and save. Choose **Catalog** to install a build or **Add build** to use an existing shortcut. Release notes are shown in their original language by default in English mode.
+
+Vodka updates come from [git.vodka.build](https://git.vodka.build/skuza/vodka/releases). Enable **Include pre-release builds** in Settings to see previews in the catalog and update checks. This is off by default. Installation requires confirmation. Hub updates stay on the stable channel.
 
 Select a build and open **Manage** to see launch counts, last launch and process time while the hub is open. Loading screens and pauses count. Custom shortcuts may track the launcher. Stats stay in sessions.json on your PC.
 

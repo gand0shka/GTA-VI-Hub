@@ -63,8 +63,8 @@ partial record Port
         var file=Path.Combine(path,Manifest);
         if(!File.Exists(file) || new FileInfo(file).LinkTarget!=null)return null;
         var point=JsonSerializer.Deserialize<RestorePoint>(File.ReadAllText(file));
-        if(point==null || point.Location!=DirectoryPath || !Version.TryParse(point.Before,out var before) ||
-           !Version.TryParse(point.After,out var after) || before>=after ||
+        if(point==null || point.Location!=DirectoryPath || !BuildId.TryParse(point.Before,out var before) ||
+           !BuildId.TryParse(point.After,out var after) || before.CompareTo(after)>=0 ||
            !Path.GetFileName(path).StartsWith(Name+" "+point.Before+" ",StringComparison.Ordinal) ||
            point.Previous==null || point.Installed==null ||
            !point.Previous.ContainsKey(Path.GetFileName(Exe)) ||
