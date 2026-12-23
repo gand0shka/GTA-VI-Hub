@@ -267,6 +267,7 @@
       </ControlTemplate>
      </ListBox.Template>
      <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem">
+      <EventSetter Event="MouseDoubleClick" Handler="LaunchRow"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
        <Border Name="Bed" Margin="0,2" SnapsToDevicePixels="True">

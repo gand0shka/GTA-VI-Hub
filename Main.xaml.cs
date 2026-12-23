@@ -16,16 +16,21 @@ using System.Windows.Media.Animation;
 
 namespace Launch;
 
-record Entry(string Path,string Target,Port? Port,ImageSource Icon)
+// WPF tracks selected items by hash. Status and ranking change while a row is selected.
+sealed class Entry(string path,string target,Port? port,ImageSource icon)
 {
+    public string Path {get;}=path;
+    public string Target {get;}=target;
+    public Port? Port {get;}=port;
+    public ImageSource Icon {get;}=icon;
     public string Label => System.IO.Path.GetFileNameWithoutExtension(Path);
     public string Name => Label.Split(" - ",2)[0];
     public string Variant => (Label.Split(" - ",2).ElementAtOrDefault(1)??"").Replace("Series X with Kerosene","Series X + Kerosene").Replace("Launcher",L.T("Лаунчер","Launcher"));
     public string Metric {get;set;}="";
     public string StatsTip {get;set;}="";
-    public string Status {get;set;} = Port==null?L.T("Локальная","Local"):L.T("Проверка…","Checking…");
+    public string Status {get;set;} = port==null?L.T("Локальная","Local"):L.T("Проверка…","Checking…");
     public string Tone {get;set;}="#B9B2CA";
-    public string Detail {get;set;}=Target;
+    public string Detail {get;set;}=target;
     public Release? Latest;
     public string Description => Port?.Name switch {
         "Darner" => L.T("Запуск игры с сохранёнными настройками Darner. Нажми F1 в игре, чтобы изменить графику, DLSS, генерацию кадров и управление.","Launch with saved Darner settings. Press F1 in the game to change graphics, DLSS, frame generation and controls."),
@@ -205,8 +210,7 @@ public partial class Main:Window
         };
         Refresh.Click+=async (_,_)=>await Check();
         UpdateBuild.Click+=(_,_)=>OpenNotes();
-        Launch.Click+=(_,_)=>Run();
-        Builds.MouseDoubleClick+=(_,e)=>{if(Builds.ContainerFromElement(e.OriginalSource as DependencyObject) is ListBoxItem) Run();};
+        Launch.Click+=(_,_)=>Run(Selected);
         AddBuild.Click+=async (_,_)=>await Add();
         Manage.Click+=async (_,_)=>await ShowManager();
         ManagerBack.Click+=(_,_)=>ClosePanel();
@@ -488,9 +492,16 @@ public partial class Main:Window
             await Check();
         }
     }
-    async void Run()
+    void LaunchRow(object sender,MouseButtonEventArgs e)
     {
-        if(Selected is not Entry item || installing || !Library.IsEnabled) return;
+        if(e.ChangedButton!=MouseButton.Left || sender is not ListBoxItem {Content:Entry row})return;
+        e.Handled=true;
+        Builds.SelectedItem=row;
+        Run(row);
+    }
+    async void Run(Entry? item)
+    {
+        if(item==null || !ReferenceEquals(item,Selected) || installing || !Library.IsEnabled) return;
         try {
             bool direct=Port.All.Any(p=>p.Name is "MiniXS" or "Darner" &&
                 (string.Equals(item.Target,p.Exe,StringComparison.OrdinalIgnoreCase) ||
