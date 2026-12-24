@@ -79,7 +79,7 @@
 
 После обновления через лаунчер Vodka хаб при следующей проверке скачивает архив этой версии для сверки обоих EXE. При совпадении он запоминает версию без переустановки.
 
-Darner доступен через GTA HUB, MiniXS и Foxhound через зеркала GTA HUB, LMB через GitHub, Vodka через [GTA HUB](https://git.gtahub.st/skuza/vodka/releases). Хаб показывает источник, версию и размер файла. Нажмите **Скачать** и проверьте папку в окне подтверждения. Разместите хаб отдельно от игры, в папке с правом записи. Для Darner также нужна запись в папку игры.
+Darner доступен через GTA HUB, MiniXS и Foxhound через зеркала GTA HUB, LMB через GitHub, Vodka через GTA HUB или git.vodka.build. Если официальный пакет недоступен, для уже установленной версии хаб покажет номер с зеркала без возможности скачать файл. Хаб показывает источник, версию и размер файла. Нажмите **Скачать** и проверьте папку в окне подтверждения. Разместите хаб отдельно от игры, в папке с правом записи. Для Darner также нужна запись в папку игры.
 
 | Сборка | Установка и первый запуск |
 | --- | --- |
@@ -132,7 +132,7 @@ Vodka-v0.7.7/vodka.exe
 
 [Download the Windows x64 ZIP](https://github.com/gand0shka/GTA-VI-Hub/releases/latest/download/GTA-VI-Hub-win-x64.zip), extract it to a writable folder outside the game directory and run **GTA VI Hub.exe**. To switch languages, open Settings, choose **Русский** or **English** and save. Choose **Catalog** to install a build or **Add build** to use an existing shortcut. Release notes are shown in their original language by default in English mode.
 
-After a Vodka launcher update, the next check downloads the matching release ZIP to verify both executables. Matching versions are recorded without reinstalling. Vodka updates come from [GTA HUB](https://git.gtahub.st/skuza/vodka/releases). Enable **Include pre-release builds** in Settings to see previews in the catalog and update checks. This is off by default. Installation requires confirmation. Hub updates stay on the stable channel.
+After a Vodka launcher update, the next check downloads the matching release ZIP to verify both executables. Matching versions are recorded without reinstalling. Vodka updates come from GTA HUB or git.vodka.build. If neither provides a verified package, the hub can show the mirror version for an installed build. Mirror downloads are disabled. Enable **Include pre-release builds** in Settings to see previews in the catalog and update checks. This is off by default. Installation requires confirmation. Hub updates stay on the stable channel.
 
 Select a build and open **Manage** to see launch counts, last launch and process time while the hub is open. Loading screens and pauses count. Custom shortcuts may track the launcher. Stats stay in sessions.json on your PC.
 
@@ -172,3 +172,9 @@ RU · Отправка выключена до согласия. При согл
 EN · Reporting is off until you opt in. The hub sends a random installation ID, hub version and event type (opening the hub or launching Darner, Foxhound, LMB, MiniXS or Vodka) to Cloudflare Workers. Opting out in Settings stops reporting and removes the ID from hub-settings.json. Opting in again creates a new ID.
 
 D1 stores daily counters for 30 UTC calendar days. Cloudflare processes connection IPs. The hub sends no names, paths, saves or hardware IDs, and the worker stores no IPs in D1. The private dashboard counts consenting installations. One person may use several installations.
+
+## Повтор без прокси / Direct retries
+
+RU · В настройках можно включить «Повторять запросы обновлений без прокси при сбое». По умолчанию хаб использует системное подключение. Если включить повтор, после сетевой ошибки хаб может обратиться к серверам версий и загрузок напрямую. Они увидят IP прямого соединения. Проверки HTTPS, размера и SHA-256 сохраняются.
+
+EN · “Retry failed update requests without a proxy” is off by default. Enabling it allows the hub to contact version and download servers directly after a connection failure. These servers will see your direct IP address. HTTPS, size and SHA-256 checks still apply.

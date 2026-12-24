@@ -16,7 +16,7 @@ namespace Launch;
 
 public partial class Main
 {
-    internal record Preferences(int Theme=0,bool SkipIntro=false,int IntroSeconds=3,string? GameFolder=null,string? Language=null,bool Previews=false,bool? ShareStats=null,string? StatsId=null);
+    internal record Preferences(int Theme=0,bool SkipIntro=false,int IntroSeconds=3,string? GameFolder=null,string? Language=null,bool Previews=false,bool? ShareStats=null,string? StatsId=null,bool DirectRetry=false);
     internal Preferences preferences=new();
     readonly string config=Path.Combine(Port.Folder,"hub-settings.json");
     readonly string startup=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup),"GTA VI Hub.lnk");
@@ -73,6 +73,7 @@ public partial class Main
             if(File.Exists(config) && JsonSerializer.Deserialize<Preferences>(File.ReadAllText(config)) is { Theme: >=0 and <=2 } saved)
                 preferences=saved;
         } catch(Exception e) when(e is IOException or JsonException or UnauthorizedAccessException) { }
+        Port.AllowDirectRetry=preferences.DirectRetry;
         SetLanguage(preferences.Language);
         Theme(preferences.Theme);
         ChooseDuration(preferences.IntroSeconds);
@@ -131,8 +132,8 @@ public partial class Main
             var changed=game!=Port.Game;
             if(changed && !Port.ValidGame(game))throw new IOException(L.T("В папке нет ","Folder does not contain ")+Port.GameName);
             var next=new Preferences(preview,SkipIntro.IsChecked==true,introSeconds,game,English.IsChecked==true?"en":"ru",PreviewBuilds.IsChecked==true,
-                ShareStats.IsChecked==true,StatsKey(ShareStats.IsChecked==true,preferences.StatsId));
-            bool channelChanged=next.Previews!=preferences.Previews;
+                ShareStats.IsChecked==true,StatsKey(ShareStats.IsChecked==true,preferences.StatsId),DirectRetry.IsChecked==true);
+            bool channelChanged=next.Previews!=preferences.Previews || next.DirectRetry!=preferences.DirectRetry;
             bool languageChanged=L.En!=(English.IsChecked==true);
             File.WriteAllText(config+".tmp",JsonSerializer.Serialize(next));
             if(AutoStart.IsChecked==true && !startupAtOpen) {
@@ -148,6 +149,7 @@ public partial class Main
             }
             File.Move(config+".tmp",config,true);
             preferences=next;
+            Port.AllowDirectRetry=next.DirectRetry;
             ApplyMetrics();
             Port.Game=game;
             SyncDesktopIcon();
@@ -295,6 +297,7 @@ public partial class Main
         ChooseDuration(preferences.IntroSeconds);
         RefreshSaves();
         GamePath.Text=Port.Game??L.T("Не выбрана","Not selected");
+        DirectRetry.IsChecked=preferences.DirectRetry;
         ShareStats.IsChecked=preferences.ShareStats==true;
         SkipIntro.IsChecked=preferences.SkipIntro;
         PreviewBuilds.IsChecked=preferences.Previews;

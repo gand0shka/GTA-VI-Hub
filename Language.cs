@@ -53,6 +53,8 @@ public partial class Main
         Resources["Ui50"]=L.T("Длительность заставки","Intro duration");
         Resources["Ui51"]=L.T("Нажми для просмотра со звуком","Click to preview with sound");
         Resources["Ui52"]=L.T("Открывать GTA VI Hub при входе в Windows","Start GTA VI Hub when I sign in to Windows");
+        Resources["DirectRetryLabel"]=L.T("Повторять запросы обновлений без прокси при сбое","Retry failed update requests without a proxy");
+        Resources["DirectRetryHint"]=L.T("При прямой проверке версий и загрузке файлов серверы увидят ваш IP-адрес.","Version and download servers can see your IP address on direct connections.");
         Resources["ShareStatsLabel"]=L.T("Делиться статистикой запусков","Share launch statistics");
         Resources["StatsInfo"]=StatsInfo;
         Resources["PreviewLabel"]=L.T("Получать тестовые сборки","Include pre-release builds");

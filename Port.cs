@@ -35,7 +35,7 @@ sealed record BuildId(Version Core,string Stage="",int Number=0):IComparable<Bui
         return true;
     }
 }
-record Release(BuildId Version, Uri Url, string Hash, long Size, string Notes = "", string Tag = "");
+record Release(BuildId Version, Uri Url, string Hash, long Size, string Notes = "", string Tag = "",bool MetadataOnly=false);
 partial record Port(string Name, string Relative, string Repo, string Asset, string Original, string Fingerprint)
 {
     internal static readonly string Folder = Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory);
@@ -146,11 +146,37 @@ partial record Port(string Name, string Relative, string Repo, string Asset, str
             return BuildId.TryParse(version,out var id)?id:null;
         return null;
     }
+    internal static volatile bool AllowDirectRetry;
+    static readonly HttpClient DirectMetadata=new(new SocketsHttpHandler { UseProxy=false, AllowAutoRedirect=false, UseCookies=false }) {
+        DefaultRequestHeaders={{"User-Agent","VI-Hub/1.1.14"}}
+    };
+    static async Task<string> Metadata(string url,System.Threading.CancellationToken token)
+    {
+        using var first=System.Threading.CancellationTokenSource.CreateLinkedTokenSource(token);
+        first.CancelAfter(TimeSpan.FromSeconds(5));
+        try {return await Http.GetStringAsync(url,first.Token);}
+        catch(Exception e) when(AllowDirectRetry && !token.IsCancellationRequested &&
+            e is HttpRequestException {StatusCode:null} or OperationCanceledException or IOException){
+            return await DirectMetadata.GetStringAsync(url,token);
+        }
+    }
+
+    async Task<Release> ResolveRelease(BuildId? local,bool previews,BuildId? exact)
+    {
+        if(Name!="Vodka")return await QueryRelease(local,previews,exact);
+        foreach(var server in new[]{"git.gtahub.st","git.vodka.build"}){
+            try{return await QueryRelease(local,previews,exact,server);}
+            catch(Exception e) when(e is HttpRequestException or OperationCanceledException or JsonException or InvalidDataException or IOException){}
+        }
+        if(local==null || exact!=null)throw new InvalidDataException(L.T("Официальный пакет Vodka недоступен","Official Vodka package unavailable"));
+        return await QueryRelease(local,previews,null,mirror:true);
+    }
+
     public Task<Release> Latest(BuildId? local,bool previews=false)=>FetchRelease(local,previews,null);
     async Task<Release> FetchRelease(BuildId? local,bool previews,BuildId? exact)
     {
         for(int attempt=0;;attempt++) {
-            try { return await QueryRelease(local,previews,exact); }
+            try { return await ResolveRelease(local,previews,exact); }
             catch(HttpRequestException e) when(Github && !previews && e.StatusCode is System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.TooManyRequests) {
                 return await WebRelease(local);
             }
@@ -196,13 +222,13 @@ partial record Port(string Name, string Relative, string Repo, string Asset, str
             throw new InvalidDataException(L.T("Не удалось проверить размер ZIP.","Could not verify ZIP size."));
         return new(version,url,digest.Groups[1].Value.ToUpperInvariant(),size,notes,tag);
     }
-    async Task<Release> QueryRelease(BuildId? local,bool previews,BuildId? exact)
+    async Task<Release> QueryRelease(BuildId? local,bool previews,BuildId? exact,string? server=null,bool mirror=false)
     {
-        using var timeout=new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(Name=="Vodka"?18:7));
-        var host=Github?"api.github.com":"git.gtahub.st";
+        using var timeout=new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(Name=="Vodka"?14:15));
+        var host=server??(Github?"api.github.com":"git.gtahub.st");
         var api="https://"+host+(Github?"/repos/":"/api/v1/repos/");
         var suffix=exact!=null?"/tags/v"+exact:previews?(Github?"?per_page=50":"?limit=50"):"/latest";
-        var json=await Http.GetStringAsync(api+Repo+"/releases"+suffix,timeout.Token);
+        var json=await Metadata(api+(mirror?"github/git.vodka.build--skuza--vodka":Repo)+"/releases"+suffix,timeout.Token);
         using var doc=JsonDocument.Parse(json);
         JsonElement root=default;
         BuildId? version=null;
@@ -212,12 +238,13 @@ partial record Port(string Name, string Relative, string Repo, string Asset, str
             if(!BuildId.TryParse(name,out var id))continue;
             if(exact!=null ? id!=exact : !previews && (item.GetProperty("prerelease").GetBoolean() || id.Stage!=""))continue;
             if(version!=null && id.CompareTo(version)<=0)continue;
-            if(previews && !item.GetProperty("assets").EnumerateArray().Any(a=>PackageNames(name!).Contains(a.GetProperty("name").GetString())))continue;
+            if(previews && !mirror && !item.GetProperty("assets").EnumerateArray().Any(a=>PackageNames(name!).Contains(a.GetProperty("name").GetString())))continue;
             root=item;
             version=id;
         }
         if(version==null)throw new InvalidDataException(L.T("Нет подходящей сборки","No matching build"));
         var tag=root.GetProperty("tag_name").GetString()!;
+        if(mirror)return new(version,new Uri("https://git.vodka.build/skuza/vodka/releases"),"",0,root.GetProperty("body").GetString()??"",tag,true);
         var files=root.GetProperty("assets").EnumerateArray().ToArray();
         var asset=PackageNames(tag).Select(n=>files.SingleOrDefault(x=>x.GetProperty("name").GetString()==n))
             .FirstOrDefault(x=>x.ValueKind==JsonValueKind.Object);
@@ -231,7 +258,7 @@ partial record Port(string Name, string Relative, string Repo, string Asset, str
         else if(Name=="Vodka") {
             var folder=new Uri($"https://{host}/{Repo}/releases/download/{tag}/");
             if(url!=new Uri(folder,Asset))throw new InvalidDataException(L.T("Изменился путь Vodka","Vodka path changed"));
-            var sums=await Http.GetStringAsync(new Uri(folder,"SHA256SUMS.txt"),timeout.Token);
+            var sums=await Metadata(new Uri(folder,"SHA256SUMS.txt").AbsoluteUri,timeout.Token);
             var matches=Regex.Matches(sums,@"(?m)^([a-fA-F0-9]{64})[ \t]+\*?"+Regex.Escape(Asset)+@"[ \t]*\r?$");
             hash=matches.Count==1?matches[0].Groups[1].Value:"";
         }
@@ -255,13 +282,17 @@ partial record Port(string Name, string Relative, string Repo, string Asset, str
         using var timeout=System.Threading.CancellationTokenSource.CreateLinkedTokenSource(cancel);
         timeout.CancelAfter(TimeSpan.FromMinutes(8));
         var token=timeout.Token;
+        bool direct=false;
         for(int attempt=1;;attempt++){
             token.ThrowIfCancellationRequested();
             try {
-                await DownloadOnce(label,release,path,progress,token);
+                await DownloadOnce(label,release,path,progress,token,direct);
                 return;
             } catch(Exception ex) when(attempt<4 && !token.IsCancellationRequested && RetryDownload(ex)) {
-                progress.Report(L.En?$"Retrying download · {attempt+1}/4":$"Повторная загрузка · {attempt+1}/4");
+                if((ex is HttpRequestException {StatusCode:null} or EndOfStreamException or OperationCanceledException)
+                    && AllowDirectRetry && DirectAssetHost(release.Url))direct=!direct;
+                if(direct)progress.Report(L.En?"Retrying without proxy":"Повторная загрузка без прокси");
+                else progress.Report(L.En?$"Retrying download · {attempt+1}/4":$"Повторная загрузка · {attempt+1}/4");
                 await Task.Delay(1000 << (attempt-1),token);
             }
         }
@@ -271,11 +302,28 @@ partial record Port(string Name, string Relative, string Repo, string Asset, str
         OperationCanceledException or EndOfStreamException=>true,
         _=>false
     };
-    static async Task DownloadOnce(string label,Release release,string path,IProgress<string> progress,System.Threading.CancellationToken token)
+    static bool DirectAssetHost(Uri u)=>u.Scheme=="https" && u.IsDefaultPort && u.UserInfo.Length==0 &&
+        u.Host is "git.gtahub.st" or "lucia.st" or "git.vodka.build" or "api.github.com" or "github.com" or "release-assets.githubusercontent.com" or "objects.githubusercontent.com";
+
+    static async Task<HttpResponseMessage> OpenAsset(Uri url,bool direct,System.Threading.CancellationToken token)
     {
-        using var request=new HttpRequestMessage(HttpMethod.Get, release.Url);
-        request.Headers.Accept.ParseAdd("application/octet-stream");
-        using var response=await Http.SendAsync(request,HttpCompletionOption.ResponseHeadersRead,token);
+        for(int hop=0;hop<=5;hop++){
+            if(direct && !DirectAssetHost(url))throw new HttpRequestException("Unexpected redirect host");
+            using var request=new HttpRequestMessage(HttpMethod.Get,url);
+            request.Headers.Accept.ParseAdd("application/octet-stream");
+            if(direct && !AllowDirectRetry)throw new OperationCanceledException();
+            var response=await (direct?DirectMetadata:Http).SendAsync(request,HttpCompletionOption.ResponseHeadersRead,token);
+            if(!direct || (int)response.StatusCode is not (301 or 302 or 303 or 307 or 308))return response;
+            using(response){
+                var next=response.Headers.Location??throw new HttpRequestException("Missing redirect URL");
+                url=new Uri(url,next);
+            }
+        }
+        throw new HttpRequestException("Too many redirects");
+    }
+    static async Task DownloadOnce(string label,Release release,string path,IProgress<string> progress,System.Threading.CancellationToken token,bool direct)
+    {
+        using var response=await OpenAsset(release.Url,direct,token);
         response.EnsureSuccessStatusCode();
         if(response.RequestMessage?.RequestUri?.Scheme!="https" || release.Size is <=0 or > 1073741824) throw new InvalidDataException(L.T("Проверь размер и источник","Check size and source"));
         await using var input=await response.Content.ReadAsStreamAsync(token);

@@ -455,12 +455,14 @@ public partial class Main:Window
                 foreach(var i in group) {
                     i.Latest=latest;
                     i.Current=local;
-                    i.Next=local!=null && latest.Version.CompareTo(local)>0 ? latest:null;
+                    i.Next=!latest.MetadataOnly && local!=null && latest.Version.CompareTo(local)>0 ? latest:null;
                     string display=DisplayVersion();
                     i.Status=local==null?L.T("Сверить версию","Check version"):i.Next!=null?"↑ "+latest.Version:"v"+display;
                     i.Tone=i.Next!=null?"#F2C885":"#C2CACC";
                     i.Detail=local==null?(L.En?$"File modified manually. Latest release {latest.Version}":$"Файл изменён вручную. Последний релиз {latest.Version}"):i.Next!=null?(L.En?$"{port.Name}  {display} → {latest.Version}   ·   {latest.Size/1048576.0:F1} MB":$"{port.Name}  {display} → {latest.Version}   ·   {latest.Size/1048576.0:F1} МБ"):(L.En?$"{port.Name}  {display}   ·   Up to date":$"{port.Name}  {display}   ·   Обновлений нет");
-                    i.Detail+="   ·   "+port.Source;
+                    if(latest.MetadataOnly){
+                        i.Detail=L.En?$"Vodka {display} · GTA HUB mirror v{latest.Version} · Official package unavailable":$"Vodka {display} · Зеркало GTA HUB v{latest.Version} · Официальный пакет недоступен";
+                    } else i.Detail+="   ·   "+port.Source;
                     if(candidate!=null && local==null)i.Detail=L.T("Файлы Vodka не совпадают с релизом ","Vodka files do not match release ")+candidate;
                 }
             } catch(Exception e) {
