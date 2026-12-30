@@ -17,7 +17,7 @@ internal record LabRow(bool Archived,int Reports,double? Score,double? Fps,doubl
     internal double? Value(int sort)=>sort switch {1=>Score,2=>Fps,3=>Crashes,_=>null};
     internal string Label(int sort)=>Archived?L.T("Нет свежих тестов","No recent tests"):Value(sort)==null?L.T("Нет данных","No data"):sort switch {
         1=>$"{Score:0.#}/100",2=>$"{Fps:0.#} FPS",3=>(L.En?$"{Crashes:0.##} crashes/h":$"{Crashes:0.##} выл./ч"),_=>""};
-    internal string Tip=>(Archived?L.T("Нет свежих тестов. Ниже приведены прошлые результаты.\n","No recent tests. Previous results follow.\n"):"")+(L.En?$"PortWatch Lab · RT on · reports: {Reports}\nScore: {Score?.ToString("0.#")??"—"} · FPS: {Fps?.ToString("0.#")??"—"} · crashes/h: {Crashes?.ToString("0.##")??"—"}\nProject results cover all versions and profiles.":$"PortWatch Lab · RT включена · отчётов: {Reports}\nРейтинг: {Score?.ToString("0.#")??"—"} · FPS: {Fps?.ToString("0.#")??"—"} · вылетов/ч: {Crashes?.ToString("0.##")??"—"}\nОценка проекта, без разделения версий и профилей.");
+    internal string Tip=>Archived && Reports==0?L.T("Нет свежих тестов","No recent tests"):(Archived?L.T("Нет свежих тестов. Ниже приведены прошлые результаты.\n","No recent tests. Previous results follow.\n"):"")+(L.En?$"PortWatch Lab · RT on · reports: {Reports}\nScore: {Score?.ToString("0.#")??"—"} · FPS: {Fps?.ToString("0.#")??"—"} · crashes/h: {Crashes?.ToString("0.##")??"—"}\nProject results cover all versions and profiles.":$"PortWatch Lab · RT включена · отчётов: {Reports}\nРейтинг: {Score?.ToString("0.#")??"—"} · FPS: {Fps?.ToString("0.#")??"—"} · вылетов/ч: {Crashes?.ToString("0.##")??"—"}\nОценка проекта, без разделения версий и профилей.");
 }
 
 internal record LabBoard(DateTimeOffset Updated,Dictionary<string,LabRow> Rows)
@@ -28,9 +28,11 @@ internal record LabBoard(DateTimeOffset Updated,Dictionary<string,LabRow> Rows)
         var root=doc.RootElement;
         var builds=root.GetProperty("builds");
         var rows=new Dictionary<string,LabRow>();
-        foreach(var (name,id) in new[]{("Darner","darner"),("Foxhound","foxhound"),("MiniXS","minixs"),("LMB","larp-more-better"),("Vodka","vodka")}){
+        foreach(var (name,id) in new[]{("Darner","darner"),("Foxhound","foxhound"),("MiniXS","minixs"),("LMB Native","larp-more-better"),("Vodka","vodka"),
+            ("Vodka Continued","vodka-continued"),("Mandy","mandy"),("Suspect","suspect"),("Tequila","recompdev-tequila")}){
             if(!builds.TryGetProperty(id,out var build))continue;
             bool archived=build.GetProperty("status").GetString()=="retired";
+            if(archived)rows[name]=new(true,0,null,null,null);
             if(!build.TryGetProperty("modes",out var modes)||!modes.TryGetProperty("on",out var mode))continue;
             double? Number(string key)=>mode.TryGetProperty(key,out var v)&&v.ValueKind==JsonValueKind.Number&&
                 v.TryGetDouble(out var n)&&double.IsFinite(n)&&n>=0?n:null;

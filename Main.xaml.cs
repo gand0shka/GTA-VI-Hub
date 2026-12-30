@@ -17,8 +17,14 @@ using System.Windows.Media.Animation;
 namespace Launch;
 
 // WPF tracks selected items by hash. Status and ranking change while a row is selected.
-sealed class Entry(string path,string target,Port? port,ImageSource icon)
+sealed class Entry(string path,string target,Port? port,ImageSource icon):System.ComponentModel.INotifyPropertyChanged
 {
+    public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+    void Set(ref string field,string value,[System.Runtime.CompilerServices.CallerMemberName]string? property=null){
+        if(field==value)return;
+        field=value;
+        PropertyChanged?.Invoke(this,new(property));
+    }
     public string Path {get;}=path;
     public string Target {get;}=target;
     public Port? Port {get;}=port;
@@ -26,13 +32,17 @@ sealed class Entry(string path,string target,Port? port,ImageSource icon)
     public string Label => System.IO.Path.GetFileNameWithoutExtension(Path);
     public string Name => Label.Split(" - ",2)[0];
     public string Variant => (Label.Split(" - ",2).ElementAtOrDefault(1)??"").Replace("Series X with Kerosene","Series X + Kerosene").Replace("Launcher",L.T("Лаунчер","Launcher"));
-    public string Metric {get;set;}="";
-    public string StatsTip {get;set;}="";
-    public string Status {get;set;} = port==null?L.T("Локальная","Local"):L.T("Проверка…","Checking…");
-    public string Tone {get;set;}="#B9B2CA";
-    public string Detail {get;set;}=target;
+    string metric="",tip="",tone="#BAC1C6",detail=target;
+    string status=port==null?L.T("Локальная","Local"):L.T("Проверка…","Checking…");
+    public string Metric {get=>metric;set=>Set(ref metric,value);}
+    public string StatsTip {get=>tip;set=>Set(ref tip,value);}
+    public string Status {get=>status;set=>Set(ref status,value);}
+    public string Tone {get=>tone;set=>Set(ref tone,value);}
+    public string Detail {get=>detail;set=>Set(ref detail,value);}
     public Release? Latest;
     public string Description => Port?.Name switch {
+        null when Label=="LMB - Kerosene" => L.T("Отдельный профиль LMB с Kerosene. Обновляется вручную.","Separate LMB profile with Kerosene. Update it manually."),
+        "LMB Native" or "Tequila" or "Suspect" or "Vodka Continued" or "Mandy"=>Port.Guide,
         "Darner" => L.T("Запуск игры с сохранёнными настройками Darner. Нажми F1 в игре, чтобы изменить графику, DLSS, генерацию кадров и управление.","Launch with saved Darner settings. Press F1 in the game to change graphics, DLSS, frame generation and controls."),
         "LMB" => L.T("Larp More Better. Выбери параметры графики и проверь путь к игре в лаунчере.","Larp More Better. Set graphics and check the game folder in the launcher."),
         "Foxhound" => L.T("Открывает Foxhound для выбора профиля консоли и подготовки шейдеров. Профиль игры загружается из папки сборки.","Choose a console profile and prepare shaders in Foxhound. The title profile loads from the build folder."),
@@ -195,6 +205,7 @@ public partial class Main:Window
         InitIntro();
         InitDialogs();
         InitPanels();
+        InitCompactLayout();
         DetectGame();
         Port.DetectPorts();
         InitRadio();
@@ -337,7 +348,10 @@ public partial class Main:Window
     void DisplayStation(int index)
     {
         var entry=index>=0 && index<items.Count?items[index]:null;
-        Station.Text=entry==null?"GTA VI Hub":entry.Name+(entry.Variant.Length==0?"":" · "+entry.Variant);
+        Station.Text=entry?.Name??"GTA VI Hub";
+        StationVariant.Text=entry?.Variant??"";
+        StationVariant.Visibility=StationVariant.Text.Length>0?Visibility.Visible:Visibility.Collapsed;
+        Station.FontSize=StationVariant.Visibility==Visibility.Visible?23:27;
         Channel.Text=entry==null?"":(index+1).ToString("00");
     }
     void PositionNeedle()
@@ -389,12 +403,13 @@ public partial class Main:Window
     void State()
     {
         SortBar.IsEnabled=!installing && !checking && !labBusy;
-        Options.IsEnabled=!installing && !checking;
+        Options.IsEnabled=!installing;
+        if(!installing)SaveSettings.IsEnabled=!checking;
         News.IsEnabled=Selected?.Latest!=null && !installing && !checking;
         CountLabel.Text=items.Count.ToString();
         DisplayStation(Builds.SelectedIndex);
 
-        Radio.IsEnabled=items.Count>0 && !installing;
+        Radio.IsEnabled=items.Count>0 && !installing && Library.IsEnabled;
         PositionNeedle();
         Empty.Visibility=items.Count==0?Visibility.Visible:Visibility.Collapsed;
         Launch.IsEnabled=Selected!=null && !installing && (!checking || Port.ValidGame(Port.Game));
@@ -415,27 +430,28 @@ public partial class Main:Window
     internal IEnumerable<string> Report()=>items.Select(i=>$"{File.Exists(i.Target)} {i.Label} {i.Status} {i.Detail} {i.Icon.GetType().Name}");
     void RefreshRows()
     {
-        var selected=Selected;
-        Builds.Items.Refresh();
-        Builds.SelectedItem=selected;
-        State();
+        // Mutable row text notifies WPF directly. Do not rebuild list containers
+        // while the player is selecting, scrolling or dragging the dial.
+        if(!installing){Info.Text=Selected?.Detail??(checking?L.T("Проверяю обновления…","Checking for updates…"):"");Info.ToolTip=Info.Text;}
     }
     internal async Task Check()
     {
         if(checking || installing) return;
         checking=true;
         State();
-        var chosen=Selected;
         foreach(var item in items.Where(i=>i.Port!=null)) {
             item.Status=L.T("Проверка…","Checking…");
             item.Next=null;
+            item.Latest=null;
+            item.Tone="#BAC1C6";
+            item.Detail=L.T("Проверяю обновления…","Checking for updates…");
         }
-        Builds.Items.Refresh();
+        RefreshRows();
         await Task.WhenAll(items.Where(i=>i.Port!=null).GroupBy(i=>i.Port!).Select(async group=>{
             var port=group.Key;
             BuildId? local=null;
             BuildId? candidate=null;
-            string DisplayVersion() => local!=null && port.Name=="Darner" && local.Stage=="" ? $"{local.Core.Major}.{local.Core.Minor:00}.{local.Core.Build:00}.{local.Core.Revision:00}" : local?.ToString()??"";
+            string DisplayVersion() => local==null?"":port.Format(local);
             try {
                 local=await Task.Run(port.Installed);
                 if(local==null)candidate=port.LauncherVersion();
@@ -447,9 +463,9 @@ public partial class Main:Window
                 RefreshRows();
                 var latest=await port.Latest(local,preferences.Previews);
                 if(candidate!=null) {
-                    foreach(var item in group)item.Detail=L.T("Сверяю файлы Vodka с архивом версии ","Checking Vodka files against release ")+candidate;
+                    foreach(var item in group)item.Detail=port.Name+L.T(" · Сверяю с архивом версии "," · Checking files against release ")+candidate;
                     RefreshRows();
-                    local=await Task.Run(()=>port.RecognizeVodka(candidate,latest));
+                    local=await Task.Run(()=>port.RecognizeLauncherUpdate(candidate,latest));
                 }
                 if(local==null && port.Asset.EndsWith(".exe") && await Task.Run(()=>Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(port.Exe))))==latest.Hash) local=latest.Version;
                 foreach(var i in group) {
@@ -457,13 +473,15 @@ public partial class Main:Window
                     i.Current=local;
                     i.Next=!latest.MetadataOnly && local!=null && latest.Version.CompareTo(local)>0 ? latest:null;
                     string display=DisplayVersion();
-                    i.Status=local==null?L.T("Сверить версию","Check version"):i.Next!=null?"↑ "+latest.Version:"v"+display;
+                    i.Status=local==null?L.T("Сверить версию","Check version"):i.Next!=null?"↑ "+port.Format(latest.Version):"v"+display;
                     i.Tone=i.Next!=null?"#F2C885":"#C2CACC";
-                    i.Detail=local==null?(L.En?$"File modified manually. Latest release {latest.Version}":$"Файл изменён вручную. Последний релиз {latest.Version}"):i.Next!=null?(L.En?$"{port.Name}  {display} → {latest.Version}   ·   {latest.Size/1048576.0:F1} MB":$"{port.Name}  {display} → {latest.Version}   ·   {latest.Size/1048576.0:F1} МБ"):(L.En?$"{port.Name}  {display}   ·   Up to date":$"{port.Name}  {display}   ·   Обновлений нет");
-                    if(latest.MetadataOnly){
+                    i.Detail=local==null?(L.En?$"File modified manually. Latest release {latest.Version}":$"Файл изменён вручную. Последний релиз {latest.Version}"):i.Next!=null?(L.En?$"{port.Name}  {display} → {port.Format(latest.Version)}   ·   {latest.Size/1048576.0:F1} MB":$"{port.Name}  {display} → {port.Format(latest.Version)}   ·   {latest.Size/1048576.0:F1} МБ"):(L.En?$"{port.Name}  {display}   ·   Up to date":$"{port.Name}  {display}   ·   Обновлений нет");
+                    if(latest.MetadataOnly && port.Name=="LMB"){
+                        i.Detail=L.T("Классическая LMB · Начиная с 0.9 новая версия устанавливается отдельно через каталог","Classic LMB · From 0.9 onward install LMB Native separately from the catalog");
+                    }else if(latest.MetadataOnly){
                         i.Detail=L.En?$"Vodka {display} · GTA HUB mirror v{latest.Version} · Official package unavailable":$"Vodka {display} · Зеркало GTA HUB v{latest.Version} · Официальный пакет недоступен";
                     } else i.Detail+="   ·   "+port.Source;
-                    if(candidate!=null && local==null)i.Detail=L.T("Файлы Vodka не совпадают с релизом ","Vodka files do not match release ")+candidate;
+                    if(candidate!=null && local==null)i.Detail=port.Name+L.T(" · Файлы не совпадают с релизом "," · Files do not match release ")+candidate;
                 }
             } catch(Exception e) {
                 foreach(var i in group) {
@@ -474,16 +492,13 @@ public partial class Main:Window
             }
             RefreshRows();
         }));
-        var now=Selected??chosen;
-        Builds.Items.Refresh();
-        Builds.SelectedItem=now;
         checking=false;
         State();
     }
     async Task Install()
     {
         if(Selected is not { Port:Port port, Next:Release release, Current:BuildId version } || installing || checking) return;
-        if(!await Prompt(L.T("Обновить сборку?","Update build?"),(L.En?$"Version {version} → {release.Version} for all profiles.\nSource — {release.Url.Host}\n\nPrevious files will be saved in Archive - old builds.":$"Версия {version} → {release.Version} для всех профилей.\nИсточник — {release.Url.Host}\n\nПредыдущие файлы сохранятся в папке Archive - old builds."),L.T("Обновить","Update"),Selected)) return;
+        if(!await Prompt(L.T("Обновить сборку?","Update build?"),(L.En?$"Version {port.Format(version)} → {port.Format(release.Version)} for all profiles.\nSource — {release.Url.Host}\n\nPrevious files will be saved in Archive - old builds.":$"Версия {port.Format(version)} → {port.Format(release.Version)} для всех профилей.\nИсточник — {release.Url.Host}\n\nПредыдущие файлы сохранятся в папке Archive - old builds."),L.T("Обновить","Update"),Selected)) return;
         var chosen=Selected.Path;
         string stage=Path.Combine(port.StageRoot,"update-"+Guid.NewGuid().ToString("N"));
         installing=true;
@@ -522,7 +537,7 @@ public partial class Main:Window
                 if(checking && !Port.ValidGame(Port.Game))return;
                 if(!await EnsureGame())return;
             }
-            if(item.Port is {} port){
+            if(item.Port is {ManagedData:true} port){
                 installing=true;
                 State();
                 Info.Text=L.T("Создаю копию сохранений…","Backing up saves…");
@@ -532,6 +547,7 @@ public partial class Main:Window
                         L.T("Запустить без копии","Launch without backup"),item))return;
                 } finally {installing=false;State();}
             }
+            if(!ReferenceEquals(item,Selected) || !File.Exists(item.Target))throw new IOException(L.T("Проверь выбранную сборку и её ярлык.","Check the selected build and its shortcut."));
             var process=Process.Start(direct?DirectStart(item.Target):new ProcessStartInfo(item.Path){UseShellExecute=true});
             RecordLaunch(item,process);
             _=CountEvent(item.Port?.Name);
@@ -574,6 +590,7 @@ public partial class Main:Window
 
             items.Remove(item);
             if(Ticks.Children.Count>0) Ticks.Children.RemoveAt(Ticks.Children.Count-1);
+            for(int i=0;i<items.Count;i++)((Border)Ticks.Children[i]).ToolTip=items[i].Label;
             Builds.Items.Refresh();
             Builds.SelectedIndex=-1;
             State();

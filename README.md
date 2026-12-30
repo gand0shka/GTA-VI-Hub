@@ -1,6 +1,8 @@
 # GTA VI Hub
 
-Хаб для Windows, который собирает ярлыки разных сборок и профилей запуска в одном окне. Сборку можно выбрать в списке или перетаскиванием указателя на шкале магнитолы. В настройках есть три темы со своими иконками, заставками и звуком.
+Менеджер сборок и сохранений GTA VI для Windows. Выберите сборку в списке или перетащите указатель на шкале магнитолы. Хаб запомнит ярлыки, проверит версии и перед запуском сделает копию сохранений для поддерживаемых сборок.
+
+[Скачать для Windows x64](https://github.com/gand0shka/GTA-VI-Hub/releases/latest/download/GTA-VI-Hub-win-x64.zip) · [Новые сборки](#каталог) · [English guide](#english-quick-start) · [Все релизы](https://github.com/gand0shka/GTA-VI-Hub/releases)
 
 > **RU · Дисклеймер**
 >
@@ -10,22 +12,32 @@
 >
 > GTA VI Hub is an independent, unofficial project. It is not affiliated with, endorsed by, or sponsored by Rockstar Games or Take-Two Interactive. All trademarks belong to their respective owners. The hub does not include or distribute game files. Users are responsible for obtaining their own legal copy of the game.
 
-[Скачать для Windows x64](https://github.com/gand0shka/GTA-VI-Hub/releases/latest/download/GTA-VI-Hub-win-x64.zip) · [Все релизы](https://github.com/gand0shka/GTA-VI-Hub/releases)
+## Что нового в 1.1.15
+
+В каталоге появились **Tequila, Vodka Continued, LMB Native, Mandy и Suspect**. Darner и MiniXS тоже доступны. Обновление хаба сохраняет ваши ярлыки и настройки. Каждую сборку можно установить отдельно.
+
+- **Каталог.** Перед загрузкой видны источник, версия, размер и подсказка для первого запуска. Если сборка уже есть в библиотеке, нажмите **Показать**, чтобы перейти к ней. Кнопка **Добавить в хаб** вернёт ярлык найденной установки.
+- **Настройки.** Вкладки сверху разделяют общие параметры, оформление, сохранения и обновления. В низком окне шапка сворачивается, чтобы оставить место для настроек и управления.
+- **Список сборок.** Выбранная строка остаётся активной, пока хаб получает версии. Рейтинг PortWatch различает новые проекты. У классической LMB и LMB Native разные записи в библиотеке.
+- **Что нового.** Хаб оформляет заголовки, списки и фрагменты кода в описаниях релизов. Для ряда версий есть короткие русские сводки, которые открываются без запроса к переводчику.
+- **Управление.** Хаб быстрее подсчитывает размер кэша. Если папка связана с другим каталогом или закрыта для чтения, хаб пропускает её и показывает остальные доступные действия.
 
 <p align="center">
-  <img src="docs/screenshots/library.png" width="680" alt="Библиотека GTA VI Hub в теме «Пальмы» с выбранной сборкой Darner">
+  <a href="docs/screenshots/library.png"><img src="docs/screenshots/library.png" width="640" alt="Хаб 1.1.15 в теме «Пальмы». Семь сборок по рейтингу PortWatch, выбран Darner"></a>
 </p>
 
 <details>
-<summary>Ещё 4 скриншота — каталог, настройки и другие темы</summary>
+<summary>Скриншоты 1.1.15 на русском · каталог, настройки, сохранения и управление</summary>
 
-| Каталог сборок | Настройки и общие сохранения |
-| :---: | :---: |
-| [![Каталог с версиями и размерами загрузок](docs/screenshots/catalog.png)](docs/screenshots/catalog.png) | [![Настройки хаба, сохранений и заставки](docs/screenshots/settings.png)](docs/screenshots/settings.png) |
-| **Ночной берег** | **Шоссе** |
-| [![MiniXS Series X в теме «Ночной берег»](docs/screenshots/coast.png)](docs/screenshots/coast.png) | [![LMB в теме «Шоссе»](docs/screenshots/road.png)](docs/screenshots/road.png) |
+| [Каталог и размеры загрузок](docs/screenshots/catalog.png) | [Оформление и заставки](docs/screenshots/settings.png) |
+| --- | --- |
+| [![Все семь сборок в каталоге](docs/screenshots/catalog.png)](docs/screenshots/catalog.png) | [![Вкладка «Оформление» с тремя темами](docs/screenshots/settings.png)](docs/screenshots/settings.png) |
+| [Общие сохранения](docs/screenshots/saves.png) | [Статистика, откат и очистка](docs/screenshots/manage.png) |
+| [![Подключение и отключение общих сохранений](docs/screenshots/saves.png)](docs/screenshots/saves.png) | [![Управление сборкой Tequila](docs/screenshots/manage.png)](docs/screenshots/manage.png) |
+| [Проверка обновлений](docs/screenshots/updates.png) | [Что нового в Tequila](docs/screenshots/tequila.png) |
+| [![Версия хаба, тестовые сборки и сетевые настройки](docs/screenshots/updates.png)](docs/screenshots/updates.png) | [![Краткое описание Tequila 1.0.0 на русском](docs/screenshots/tequila.png)](docs/screenshots/tequila.png) |
 
-Снимки версии 1.1.5 с демонстрационными данными. Нажмите на изображение, чтобы открыть его в полном размере.
+Снимки сделаны в отдельном профиле. Слоты и история запусков демонстрационные. Версии и рейтинг меняются со временем. В библиотеке показана и тестовая версия Vodka Continued, а чистый каталог по умолчанию предлагает стабильные выпуски.
 
 </details>
 
@@ -33,37 +45,90 @@
 
 1. Скачайте [GTA VI Hub для Windows x64](https://github.com/gand0shka/GTA-VI-Hub/releases/latest/download/GTA-VI-Hub-win-x64.zip). В архиве уже есть .NET.
 2. Распакуйте весь ZIP в отдельную папку с правом записи и запустите **GTA VI Hub.exe**.
-3. Выберите папку с `game_scarlett_master.exe`. Путь можно изменить в настройках хаба.
+3. Откройте **Настройки → Общие**, выберите папку с `game_scarlett_master.exe` и нажмите **Сохранить**. На этой же вкладке можно сменить язык.
 4. Откройте **Каталог** для загрузки сборки или нажмите **Добавить сборку**, чтобы выбрать свой файл.
 
-## Отключение общих сохранений
+## Каталог
 
-Закройте игру и лаунчеры. В настройках нажмите **Отключить** рядом с нужной сборкой. По умолчанию она получит отдельную копию текущего прогресса. Чтобы восстановить её собственные слоты, отметьте **Вернуть прогресс до подключения**. Этот вариант доступен, если хаб нашёл прежние локальные слоты в папке saves.before-… . Перед переключением хаб проверяет резервную копию общего прогресса.
+Откройте **Каталог**, нажмите **Скачать** и проверьте источник и папку перед подтверждением. Хаб сверяет размер и SHA-256, распаковывает поддерживаемые файлы и добавляет ярлык. Запускайте установленную сборку из библиотеки. Игровые файлы и сторонние сборки в ZIP хаба не входят.
 
-Если две сборки используют одну и ту же папку данных целиком, хаб блокирует одиночное отключение, чтобы сохранить подключение второй сборки.
+| Сборка | Что устанавливает хаб | Что сделать при первом запуске |
+| --- | --- | --- |
+| [Tequila](https://github.com/recompdev/tequila/releases) | Лаунчер и движок в папке `Tequila`. Можно выбрать Classic или Native. | Во вкладке **Play** проверьте папку игры, в **Runtimes** — библиотеки. В Native при первом запуске потребуется подготовка шейдеров. |
+| [Vodka Continued](https://git.gtahub.st/ClemEsBot1/vodka-continued/releases) | Отдельная ветка Vodka в папке `Vodka-Continued`. У неё собственные настройки и обновления. | Проверьте **Play** и **Runtimes**. При желании подключите общий прогресс в хабе. Оригинальная Vodka останется на месте. |
+| [LMB Native](https://github.com/larp-more-better/larp-more-better/releases) | Лаунчер и инструменты подготовки LMB 0.9 и новее в `LMB-Native`. Классическая LMB 0.8 остаётся отдельно. | В **Native Setup** выберите исходную папку игры, проверьте свободное место и дождитесь создания пакетов текстур. |
+| [Mandy](https://github.com/MandyFR/mandy/releases) | Полный пакет для Windows в папке `Mandy`, включая `mandy-launcher.exe` и `leonida.exe`. | Проверьте папку установки в лаунчере и укажите путь к игре, если он ещё не выбран. |
+| [Suspect](https://github.com/DKSus17/Suspect/releases) | Только `Suspect-Launcher.exe`. | В лаунчере выберите папку и установите движок Classic или Native. Suspect сам управляет сохранениями. |
+| [Darner](https://git.gtahub.st/TrustNo1/Darner/releases) | `darner.exe` в папке игры рядом с `game_scarlett_master.exe`. | Дайте хабу доступ на запись в папку игры. В игре нажмите **F1** для настройки графики и управления. |
+| MiniXS | `MiniXS.exe` в отдельной папке. Собственные CMD-профили продолжают работать. | Выберите папку игры в хабе. При запуске хаб передаст её команде `play`. |
+
+### Если сборка уже установлена
+
+- **В библиотеке → Показать** откроет нужную строку. **На диске → Добавить в хаб** создаст ярлык. Для своей папки используйте **Добавить сборку**. Хаб не заменяет занятую папку при новой установке.
+- Классические LMB, Vodka и Foxhound остаются доступными через существующие ярлыки. Если для исходной Vodka доступен только номер на зеркале, хаб покажет его без скачивания пакета.
+- Если лаунчер Tequila, Mandy, Vodka или Vodka Continued обновился самостоятельно, хаб может скачать соответствующий архив и сравнить оба EXE. При совпадении он запоминает версию без переустановки.
+
+Перед обновлением нажмите **Что нового**. Для полного перевода по запросу хаб отправляет публичный текст релиза в Google Translate или MyMemory.
+
+В **Настройки → Обновления** можно включить **Получать тестовые сборки**. Это добавит Alpha, Beta и RC в каталог и проверку версий. Каждая установка требует подтверждения. Сам хаб обновляется только до стабильных версий.
+
+Проверка контрольной суммы подтверждает соответствие пакета данным источника. Перед запуском стороннего ПО проверьте его происхождение.
+
+### Расположение файлов
+
+Пример расположения файлов. Папка игры может быть на другом диске.
+
+```text
+Hub/GTA VI Hub.exe
+Game/game_scarlett_master.exe
+Game/darner.exe
+LMB/larp-launcher.exe
+MiniXS/MiniXS.exe
+LMB-Native/larp-launcher.exe
+Tequila/tequila-launcher.exe
+Mandy/mandy-launcher.exe
+Suspect/Suspect-Launcher.exe
+Vodka-Continued/vodka-continued-launcher.exe
+Vodka-v0.7.7/vodka.exe
+```
+
+Ярлыки из других папок тоже можно запускать. Проверка обновлений зависит от пути, распознавания версии и доступности сторонних серверов.
+
+Игры, сторонние сборки и сохранения в репозиторий не входят.
+
+## Свои ярлыки
+
+Нажмите **Добавить сборку** и выберите файл EXE, CMD, BAT или ярлык LNK. Хаб хранит ярлыки рядом со своим EXE. Кнопка **Управление → Убрать из списка** перемещает ярлык в папку Removed. Файлы сборки и сохранения остаются на месте.
 
 ## Обновление хаба
 
-При запуске хаб проверяет стабильные релизы на GitHub. Если GitHub API отвечает 403 или 429, хаб проверяет обновления GTA VI Hub и LMB через страницы релизов GitHub. Для загрузки по-прежнему нужны размер файла и контрольная сумма SHA-256. Если доступна новая версия, после заставки и проверки сборок хаб покажет изменения и предложит **Обновить** или отложить установку. Нажмите **Позже**, чтобы продолжить работу. До следующего запуска предложение не повторится. Для ручной установки нажмите стрелку вместо шестерёнки и выберите **Обновить хаб**. Перед подтверждением сохраните изменения настроек. ZIP проверяется по SHA-256 из GitHub. После самопроверки хаб сохраняет предыдущие файлы в Hub-backup-… и перезапускается. Для установки нужна запись в папку хаба.
+При запуске хаб проверяет стабильные релизы на GitHub. Если есть новая версия, появится описание изменений. Нажмите **Обновить** или **Позже**. При выборе «Позже» предложение повторится при следующем запуске.
 
-В версиях до 1.1.2 закройте хаб и распакуйте ZIP поверх предыдущей версии вручную.
+Для ручной проверки откройте **Настройки → Обновления → Проверить**. Если хаб уже нашёл обновление, рядом с шестерёнкой появится отметка. Сначала сохраните изменения настроек, затем нажмите **Обновить хаб**. Хаб сверит размер и SHA-256, проверит запуск нового EXE, сохранит предыдущие файлы в папке `Hub-backup-…` и перезапустится.
+
+Для версий до 1.1.2 закройте хаб и распакуйте ZIP поверх предыдущей версии вручную. При переходе с 1.1.0, если Darner остался в отдельной папке, укажите папку игры и установите Darner через каталог. Старые файлы останутся на месте.
 
 ## Управление сборкой
 
 Выберите сборку и нажмите **Управление**. Время считается по процессу, пока открыт хаб, включая загрузку и паузы. Запуски, последнее время старта и длительность хранятся локально в sessions.json по имени ярлыка. Для пользовательских ярлыков может учитываться время оболочки.
 
-- Перед запуском сборки из каталога хаб копирует saves и storage в **Hub Auto Saves** рядом с папкой хаба и проверяет SHA-256. Хранятся пять последних копий для каждого источника. Подключённые сборки используют общую историю. Если сделать копию не удалось, хаб спрашивает, запускать ли без неё.
+- Для сборок с известным путём к сохранениям перед запуском хаб копирует saves и storage в **Hub Auto Saves** рядом с папкой хаба и проверяет SHA-256. Хранятся пять последних копий для каждого источника. Подключённые сборки используют общую историю. Если сделать копию не удалось, хаб спрашивает, запускать ли без неё.
 - Откат доступен после обновления сборки через хаб 1.1.8 или новее. Закройте игру и лаунчеры. Если файлы изменены вручную, хаб отменит откат.
 - Отметьте нужные кэши, журналы и архивы и проверьте пути перед удалением. Кэш придётся собрать заново. Удаление архива исключает откат к этой версии. Старые архивы из одного EXE Darner и MiniXS доступны только для очистки.
-- Чтобы сменить язык, откройте настройки, выберите **Русский** или **English** и сохраните. По умолчанию хаб использует русский для русской локали Windows и английский для остальных.
 
 ## Общие сохранения
 
-Закройте игру и лаунчеры. В настройках хаба выберите **Общие сохранения**. Нажмите **Сделать общей** у сборки с нужным прогрессом, затем **Подключить** у каждой из остальных. Если общая папка уже есть, сначала проверьте число слотов. Наведите курсор на строку, чтобы увидеть путь.
+Закройте игру и лаунчеры. Откройте **Настройки → Сохранения**. Нажмите **Сделать общей** у сборки с нужным прогрессом, затем **Подключить** у каждой из остальных. Если общая папка уже есть, сначала проверьте число слотов. Наведите курсор на строку, чтобы увидеть путь.
 
-Хаб работает со стандартными папками data/7952987A для Darner и Foxhound в LocalAppData (darner и victory), а для MiniXS, LMB и Vodka в каталогах сборок. При нестандартном пути проверьте его перед подключением. Папки saves и storage связываются через соединения NTFS с Shared-GTA6-Saves рядом с хабом. Графические настройки остаются отдельными.
+Для Darner хаб проверяет папку данных в LocalAppData. Для MiniXS, LMB и портативных лаунчеров он использует папку `data/7952987A` внутри сборки. LMB Native появляется здесь, когда папка данных уже создана. Если у лаунчера выбран нестандартный путь, сначала проверьте его. Suspect управляет сохранениями самостоятельно. Папки saves и storage подключаются через соединения NTFS к Shared-GTA6-Saves рядом с хабом. Графические настройки остаются отдельными.
 
-**Слоты не объединяются.** При подключении общий прогресс становится активным. Копии лежат в Save Backups, прежние папки остаются с суффиксом .before-… . Изменения и удаления общие. Запускайте по одной сборке и делайте копию перед импортом или заменой сохранений.
+**Слоты не объединяются.** При подключении общий прогресс становится активным. Копии лежат в Save Backups, прежние папки остаются с суффиксом `.before-…`. Изменения и удаления общие. Запускайте по одной сборке и делайте копию перед импортом или заменой сохранений.
+
+### Отключение общих сохранений
+
+Закройте игру и лаунчеры. В разделе **Настройки → Сохранения** нажмите **Отключить** рядом с нужной сборкой. По умолчанию она получит отдельную копию текущего прогресса. Чтобы восстановить её собственные слоты, отметьте **Вернуть прогресс до подключения**. Этот вариант доступен, если хаб нашёл прежние локальные слоты в папке `saves.before-…`. Перед переключением хаб проверяет резервную копию общего прогресса.
+
+Если две сборки используют одну и ту же папку данных целиком, хаб блокирует одиночное отключение, чтобы сохранить подключение второй сборки.
 
 ## Сравнение сборок
 
@@ -72,28 +137,6 @@
 Сравниваются отчёты с включённой трассировкой лучей. Рейтинг и FPS идут по убыванию, вылеты в час — по возрастанию. Наведите указатель на показатель, чтобы увидеть число отчётов. Дата сводки указана по местному времени. Профили одной сборки получают общую оценку. FPS относится к эталонной конфигурации трекера, результат на вашем ПК может отличаться.
 
 «Нет свежих тестов» означает, что PortWatch исключил сборку из текущего сравнения. Она может по-прежнему получать обновления. Кнопка [actiVIty ↗](https://activity.wtf/) открывает независимый рейтинг в браузере. У него своя методика, поэтому его оценки учитываются только на сайте. При отсутствии замеров хаб показывает «Нет данных». При сбое сети сохраняется последняя загруженная в этом сеансе сводка.
-
-## Каталог
-
-В настройках включите **Получать тестовые сборки**, чтобы видеть предварительные версии в каталоге и при проверке обновлений. По умолчанию доступны только стабильные версии. Установка требует подтверждения. Сам хаб обновляется только до стабильных версий.
-
-После обновления через лаунчер Vodka хаб при следующей проверке скачивает архив этой версии для сверки обоих EXE. При совпадении он запоминает версию без переустановки.
-
-Darner доступен через GTA HUB, MiniXS и Foxhound через зеркала GTA HUB, LMB через GitHub, Vodka через GTA HUB или git.vodka.build. Если официальный пакет недоступен, для уже установленной версии хаб покажет номер с зеркала без возможности скачать файл. Хаб показывает источник, версию и размер файла. Нажмите **Скачать** и проверьте папку в окне подтверждения. Разместите хаб отдельно от игры, в папке с правом записи. Для Darner также нужна запись в папку игры.
-
-| Сборка | Установка и первый запуск |
-| --- | --- |
-| [Darner](https://git.gtahub.st/TrustNo1/Darner/src/branch/main/docs/setup-and-quickstart.md) | Хаб помещает только `darner.exe` рядом с `game_scarlett_master.exe`. Существующий EXE можно добавить без замены. |
-| [MiniXS](https://github.com/Androtim/MiniXS) | Отдельная папка. При запуске из хаба команда `play` получает полный путь к игре. Собственные CMD-профили запускаются как раньше. |
-| Foxhound | В отдельной папке остаются Foxhound.exe и victory.exe. В окне Foxhound укажите Game folder. Для полного профиля нужны отдельные файлы profile.toml и bcpack-tables.bin. См. README.txt в архиве. |
-| [LMB](https://github.com/larp-more-better/larp-more-better) | Larp More Better. Отдельная папка LMB и собственный лаунчер. При установке хаб записывает путь игры в game-dir.txt. При желании подключите общие сохранения через настройки хаба. |
-| [Vodka](https://github.com/skuza-oss/vodka) | В отдельной папке остаются оба EXE. В лаунчере выберите папку на вкладке Play и проверьте Runtimes. |
-
-**Переход с 1.1.0.** Закройте хаб и распакуйте новый архив поверх него. Если Darner остался в отдельной папке, выберите игру и установите Darner через каталог. Стандартный ярлык переключится на новую копию. Старые файлы останутся на месте.
-
-После загрузки хаб сверяет размер и SHA-256 с данными источника, распаковывает поддерживаемые файлы и добавляет ярлык. Проверка целостности не гарантирует безопасность стороннего ПО. Запускать сборку нужно вручную. Игровые файлы, профили игр и дополнительные компоненты могут потребоваться отдельно.
-
-Если папка уже занята, хаб не заменит её. Для распознанной установки без ярлыка выберите **Добавить в хаб**.
 
 ## Сборка из исходников
 
@@ -106,40 +149,61 @@ dotnet publish .\Launch.csproj -c Release -o ..\Hub
 
 Для запуска на другом ПК перенесите папку Hub целиком и установите .NET 10 Desktop Runtime. Выберите папку с правом записи.
 
-## Свои ярлыки
-
-Нажмите **Добавить сборку** и выберите файл EXE, CMD, BAT или ярлык LNK. Хаб хранит ярлыки рядом со своим EXE. Кнопка **Управление → Убрать из списка** перемещает ярлык в папку Removed. Файлы сборки и сохранения остаются на месте.
-
-## Проверка обновлений
-
-Пример расположения файлов. Папка игры может быть на другом диске.
-
-```text
-Hub/GTA VI Hub.exe
-Game/game_scarlett_master.exe
-Game/darner.exe
-LMB/larp-launcher.exe
-MiniXS/MiniXS.exe
-Foxhound-v0.8.3.5/Foxhound.exe
-Vodka-v0.7.7/vodka.exe
-```
-
-Ярлыки из других папок тоже можно запускать. Проверка обновлений зависит от пути, распознавания версии и доступности сторонних серверов. Перед обновлением можно посмотреть список изменений. По запросу на перевод текст изменений отправляется в Google Translate или MyMemory.
-
-Игры, сторонние сборки и сохранения в репозиторий не входят.
-
 ## English quick start
 
-[Download the Windows x64 ZIP](https://github.com/gand0shka/GTA-VI-Hub/releases/latest/download/GTA-VI-Hub-win-x64.zip), extract it to a writable folder outside the game directory and run **GTA VI Hub.exe**. To switch languages, open Settings, choose **Русский** or **English** and save. Choose **Catalog** to install a build or **Add build** to use an existing shortcut. Release notes are shown in their original language by default in English mode.
+GTA VI Hub manages Windows build shortcuts, checks for updates and backs up supported saves before launch. The game and third-party builds are separate downloads.
 
-After a Vodka launcher update, the next check downloads the matching release ZIP to verify both executables. Matching versions are recorded without reinstalling. Vodka updates come from GTA HUB or git.vodka.build. If neither provides a verified package, the hub can show the mirror version for an installed build. Mirror downloads are disabled. Enable **Include pre-release builds** in Settings to see previews in the catalog and update checks. This is off by default. Installation requires confirmation. Hub updates stay on the stable channel.
+1. [Download the Windows x64 ZIP](https://github.com/gand0shka/GTA-VI-Hub/releases/latest/download/GTA-VI-Hub-win-x64.zip), extract it to a writable folder outside the game directory and run **GTA VI Hub.exe**.
+2. Open **Settings → General** to choose your language and the folder containing `game_scarlett_master.exe`. Select **Save**.
+3. Use **Catalog** for a new build or **Add build** for an existing EXE, CMD, BAT or LNK. Select a row or drag the radio dial, then click **Launch**.
 
-Select a build and open **Manage** to see launch counts, last launch and process time while the hub is open. Loading screens and pauses count. Custom shortcuts may track the launcher. Stats stay in sessions.json on your PC.
+### What's new in 1.1.15
 
-- The hub keeps five verified pre-launch backups per save location for supported builds in **Hub Auto Saves** beside the hub folder. Linked saves share one history.
-- Close games and launchers before rollback or cleanup. Rollback requires a verified archive from a build update made with Hub 1.1.8 or later.
-- Review paths before deleting anything. Caches will rebuild and deleted versions cannot be restored from the hub.
-- To enable shared saves, go to Settings, select **Use as shared** on the build with your progress, then **Link** the others. Slots are replaced, not merged. Play one build at a time.
+- Five new catalog entries join Darner and MiniXS. Each entry has first-run instructions. **Show in list** selects an installed build. **Add to hub** restores a missing shortcut for a detected installation.
+- Settings now has four tabs across the top. **General** covers language, startup and game location. **Appearance** controls the theme and intro. **Saves** manages shared progress. **Updates** has the hub version, preview channel and network options.
+- Background checks preserve your selection. **Score**, **FPS** and **Stability** sort supported builds using [PortWatch Lab](https://portwatch-vi.xyz/data/community.json). Figures describe community tests on a reference system. A build can still receive updates when there are no recent tests.
+- **What's new** formats headings, lists and code. Release notes open in their original language in English mode. Some releases include a built-in Russian summary. Requesting a full translation sends the public notes to Google Translate or MyMemory.
+- **Manage** calculates cache sizes faster. Linked and inaccessible cache folders are skipped so you can still review the other cleanup and rollback options.
+
+<details>
+<summary>English screenshots · library, catalog, settings, shared saves and build management</summary>
+
+| [Tequila in the library](docs/screenshots/coast.png) | [PortWatch FPS comparison](docs/screenshots/road.png) |
+| --- | --- |
+| [![Tequila selected in the Night coast theme](docs/screenshots/coast.png)](docs/screenshots/coast.png) | [![LMB Native selected in the Highway theme](docs/screenshots/road.png)](docs/screenshots/road.png) |
+| [Build catalog](docs/screenshots/catalog-en.png) | [Themes and startup](docs/screenshots/settings-en.png) |
+| [![Seven catalog entries with download sizes](docs/screenshots/catalog-en.png)](docs/screenshots/catalog-en.png) | [![Theme previews in Appearance](docs/screenshots/settings-en.png)](docs/screenshots/settings-en.png) |
+| [Shared saves](docs/screenshots/saves-en.png) | [Manage a build](docs/screenshots/manage-en.png) |
+| [![Link and unlink save folders](docs/screenshots/saves-en.png)](docs/screenshots/saves-en.png) | [![Session history, backups, rollback and cleanup](docs/screenshots/manage-en.png)](docs/screenshots/manage-en.png) |
+
+[Hub updates and pre-release settings](docs/screenshots/updates-en.png) · Captured in 1.1.15 with sample save slots and session history. Versions and scores can change. The library includes a preview build. The catalog defaults to stable releases.
+
+</details>
+
+### Catalog and first launch
+
+| Build | What you get | First step |
+| --- | --- | --- |
+| [Tequila](https://github.com/recompdev/tequila/releases) | Launcher and engine with Classic and Native modes. | Check **Play** for the game path and **Runtimes** for dependencies. Allow time for shader preparation in Native. |
+| [Vodka Continued](https://git.gtahub.st/ClemEsBot1/vodka-continued/releases) | A separate fork in `Vodka-Continued` with its own settings and updates. | Check **Play** and **Runtimes**. You can keep original Vodka and link saves separately. |
+| [LMB Native](https://github.com/larp-more-better/larp-more-better/releases) | LMB 0.9 and newer in `LMB-Native`, alongside classic LMB. | In **Native Setup**, select your game files and check available disk space before building texture packs. |
+| [Mandy](https://github.com/MandyFR/mandy/releases) | Windows package with `mandy-launcher.exe` and `leonida.exe`. | Confirm the installation folder and game path in the launcher. |
+| [Suspect](https://github.com/DKSus17/Suspect/releases) | The Suspect launcher. | Choose a destination and install Classic or Native in the launcher. Suspect manages its own saves. |
+| [Darner](https://git.gtahub.st/TrustNo1/Darner/releases) | `darner.exe` beside `game_scarlett_master.exe` in the game folder. | Allow write access to this folder. Press **F1** in game for settings. |
+| MiniXS | A separate MiniXS folder. Existing CMD profiles still work. | Choose your game location in the hub. It passes the path to `play`. |
+
+### Updates and saves
+
+Use **Settings → Updates → Check** to check for a new hub version. **Include pre-release builds** adds Alpha, Beta and RC packages to build checks. Installations require confirmation. Hub releases stay on the stable channel.
+
+The hub checks package size and SHA-256. Review the source before running third-party software. After a launcher updates Tequila, Mandy, Vodka or Vodka Continued, the hub can verify both executables against the matching release archive and recognize the version without reinstalling. Existing classic LMB, original Vodka and Foxhound shortcuts are retained. For original Vodka, the mirror can supply version details only.
+
+Select a build and open **Manage** to see launch counts, last launch and process time while the hub is open. Loading screens and pauses count. Custom shortcuts may track the launcher. Local history is stored in `sessions.json`.
+
+- The hub keeps five verified pre-launch backups per supported save location in **Hub Auto Saves** beside the hub folder. Linked saves share one history.
+- Close games and launchers before rollback or cleanup. Rollback requires a verified archive from a build update made with Hub 1.1.8 or later. Deleting that archive removes the rollback option.
+- In **Settings → Saves**, select **Use as shared** for the source build, then **Link** the others. Linking makes the shared slots active. It does not merge them. Only run one build at a time. **Unlink** copies the current shared progress or lets you restore the original slots when available. Save operations take effect immediately.
+- LMB Native appears once its data folder exists. For portable launchers, use the standard data folder for shared saves and automatic backups. Suspect manages its saves outside the hub.
 
 ## Форки и лицензия
 

@@ -69,6 +69,7 @@ public partial class Main
     void InitPanels()
     {
         originalBanner=Banner.Background;
+        InitNavigation();
         try {
             if(File.Exists(config) && JsonSerializer.Deserialize<Preferences>(File.ReadAllText(config)) is { Theme: >=0 and <=2 } saved)
                 preferences=saved;
@@ -109,8 +110,8 @@ public partial class Main
         News.Click+=(_,_)=>OpenNotes();
         Back.Click+=(_,_)=>ClosePanel();
         ConfirmUpdate.Click+=async (_,_)=>{ClosePanel();await Install();};
-        Russian.Click+=(_,_)=>ShowText(summary);
-        Original.Click+=(_,_)=>ShowText(source);
+        Russian.Click+=(_,_)=>{translation?.Cancel();ShowText(summary);};
+        Original.Click+=(_,_)=>{translation?.Cancel();ShowText(source);};
         Translate.Click+=async (_,_)=>await TranslateNotes();
         PreviewKeyDown+=(_,e)=>{
             if(e.Key==Key.Escape && !Library.IsEnabled && !installing && pendingDialog==null) {e.Handled=true; ClosePanel();}
@@ -167,6 +168,13 @@ public partial class Main
     }
 
     static readonly Dictionary<string,string> Summaries=new() {
+        ["Darner v2026.12.30.01"]="• При первом запуске Darner заново подготовит шейдеры. Это займёт больше времени, чем обычно.\n\n• Авторы устранили одну из причин вылета с ошибкой «device removed» при реконструкции лучей. Также исправили падение FPS рядом с зеркалами и артефакты на стекле и коже.\n\n• В 4K с генерацией кадров радар и текст должны оставаться чёткими.",
+        ["Tequila v1.0.0"]="• В режиме Native при первом запуске Tequila заново создаст render.pack. Это займёт несколько минут. В Classic сохранится кэш, обновятся только изменённые шейдеры.\n\n• Переходы между уровнями детализации деревьев и объектов стали плавнее. На скорости текстуры дольше сохраняют детали.",
+        ["Mandy v2.2.5"]="• При первом запуске Mandy заново подготовит часть шейдеров. В режиме Native это может занять несколько минут.\n\n• Исправили зависание при загрузке из-за нехватки оперативной памяти и вылет в одном из игровых скриптов. Восстановили запуск на встроенной графике.",
+        ["LMB Native v0.9.1"]="• Убрали тёмные следы за движущимися машинами и белые точки на стенах и полу при реконструкции лучей. Вернули резкость текстур на глянцевых поверхностях.\n\n• Кэш версии 0.9.0 совместим. При первом запуске обновится один пайплайн.",
+        ["Suspect v3.2.1"]="• В Native исправили мерцание асфальта под машиной при взгляде назад. Если базовая частота ниже 20 FPS, меню F1 предупредит о возможных артефактах генерации кадров.\n\n• В Classic изменения касаются только генерации кадров MVFG.",
+        ["Vodka Continued vodka-continued-1.1.5"]="• Исправили вылет после подготовки шейдеров в режиме Native и рост потребления памяти во время игры.\n\n• Первый запуск займёт больше времени. Native заново подготовит шейдеры.",
+        ["Vodka Continued vodka-continued-1.1.6-beta.1"]="• Это тестовая версия. Для обычной игры авторы рекомендуют стабильную 1.1.5.\n\n• В режиме Native снизили нагрузку на процессор при отрисовке кадра и исправили ошибки в отображении воды, генерации кадров и трассировке лучей.",
         ["Darner v2026.12.16.03"]="• Заставка и звук при запуске меняются в зависимости от подключённого геймпада Xbox или PlayStation.\n\n• Назначения клавиш, кнопки и макросы геймпада можно переносить отдельно через F1 → Настройки. Они также входят в общий экспорт.\n\n• Исправили прыжок по Shift, взаимодействие с объектами и управление телефоном.\n\n• Убрали тёмные прямоугольники, которые появлялись при изменении затемнения.",
         ["Foxhound v0.8.3.5"]="• Исправили передачу профиля игры в Foxhound. Для этой версии в комплект профиля входят три файла, включая список пайплайнов.\n\n• Сократили задержки при первом запуске с пустым кэшем пайплайнов.\n\n• Для части настроек вернули значения из версии 0.8.2.",
         ["MiniXS v2.2.1"]="• Исправили постепенный рост потребления видеопамяти в долгих сессиях, в том числе при смене одежды и татуировок.\n\n• Снизили приоритет фоновой распаковки ресурсов, чтобы уменьшить рывки при переходах на шестиядерных процессорах.\n\n• Сократили временные выделения памяти при отправке команд на GPU.\n\n• Кэш версии 2.2.0 совместим с этим выпуском.",
@@ -193,7 +201,7 @@ public partial class Main
     {
         if(Selected is not {Latest:Release release,Port:Port port} item || checking || installing) return;
         var key=port.Name+" "+release.Tag;
-        NotesTitle.Text=L.T("Что нового  ·  ","What's new  ·  ")+key;
+        NotesTitle.Text=L.T("Что нового  ·  ","What's new  ·  ")+port.Name+" v"+port.Format(release.Version);
         source=release.Notes.Trim();
         if(source.Length==0) source=L.T("Автор не опубликовал описание релиза.","No release notes from the author.");
         summary=Summaries.GetValueOrDefault(key,"");
@@ -216,8 +224,7 @@ public partial class Main
     }
     void ShowText(string value)
     {
-        NotesText.Text=value;
-        NotesText.ScrollToHome();
+        RenderNotes(value);
     }
     static readonly HttpClient Translator=new(){Timeout=TimeSpan.FromSeconds(15)};
     static async Task<string> FetchTranslation(string chunk,bool backup,CancellationToken token)
@@ -305,6 +312,9 @@ public partial class Main
         AutoStart.IsChecked=startupAtOpen;
         Library.IsEnabled=false;
         SettingsPane.Visibility=Visibility.Visible;
-        (preview==1?Theme1:preview==2?Theme2:Theme0).Focus();
+        var initial=available!=null?NetworkTab:GeneralTab;
+        initial.IsChecked=true;
+        initial.Focus();
+        SettingsScroll.ScrollToHome();
     }
 }

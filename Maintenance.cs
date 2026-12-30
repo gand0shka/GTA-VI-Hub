@@ -48,6 +48,7 @@ partial record Port
     bool Allowed(string key)
     {
         if(string.IsNullOrEmpty(key)||key!=Path.GetFileName(key)||key.Contains(':')||key.TrimEnd(' ','.')!=key)return false;
+        if(PortableLauncher || NativeLmb)return PackagePart(key);
         return Name switch {
             "Vodka"=>key is "vodka.exe" or "vodka-launcher.exe" or "SDL3.dll" or "CHANGELOG.md" or "README.md" or "shader-replace",
             "Foxhound"=>key is "Foxhound.exe" or "victory.exe",
@@ -78,7 +79,12 @@ partial record Port
         SafeFolder(Archive);
         if(!Directory.Exists(Archive))yield break;
         foreach(var d in Directory.EnumerateDirectories(Archive,Name+" *").OrderByDescending(Directory.GetCreationTimeUtc))
-            if(Point(d)!=null)yield return d;
+        {
+            RestorePoint? point;
+            try{point=Point(d);}
+            catch(Exception e) when(e is IOException or UnauthorizedAccessException or JsonException){continue;}
+            if(point!=null)yield return d;
+        }
     }
 
     internal void Rollback(string path)
@@ -119,27 +125,43 @@ partial record Port
         try{Directory.Delete(path);Directory.Delete(hold,true);}catch(IOException){}
     }
 
-    internal List<CleanItem> CleanupList()
+    // Windows already reports file lengths during directory enumeration.
+    // Avoid a separate attributes/length query for every compiled pipeline.
+    static long TreeBytes(DirectoryInfo dir)
+    {
+        long size=0;
+        foreach(var entry in dir.EnumerateFileSystemInfos()){
+            if((entry.Attributes & FileAttributes.ReparsePoint)!=0)
+                throw new IOException(L.T("Ссылка в папке ","Unexpected link ")+entry.FullName);
+            size=checked(size+(entry is DirectoryInfo sub?TreeBytes(sub):((FileInfo)entry).Length));
+        }
+        return size;
+    }
+
+    internal List<CleanItem> CleanupList(List<string>? skipped=null)
     {
         var result=new List<CleanItem>();
-        var home=Directory.GetParent(SharedSaves.Folder(this))!.Parent!.FullName;
-        foreach(var cache in new[]{"cache","cache-next","cache-v06"}){
-            foreach(var part in new[]{"shaders","pipelines"}){
-                var dir=Path.Combine(home,cache,part);
-                if(!Directory.Exists(dir))continue;
+        // A junction is not a cache owned by this installation. Skip that one
+        // directory without hiding rollback or the remaining cleanup choices.
+        void Add(string dir,string label,bool logs=false,bool old=false){
+            try {
+                if(!Directory.Exists(dir))return;
                 SafeFolder(dir);
-                var size=Walk(dir).Sum(file=>new FileInfo(file).Length);
-                if(size>0)result.Add(new(dir,(part=="shaders"?L.T("Шейдеры","Shaders"):L.T("Пайплайны","Pipelines"))+" · "+cache,size));
+                long size=logs?LogFiles(dir).Sum(file=>new FileInfo(file).Length):TreeBytes(new DirectoryInfo(dir));
+                if(size>0)result.Add(new(dir,label,size,old));
+            } catch(Exception e) when(e is IOException or UnauthorizedAccessException) {
+                System.Diagnostics.Debug.WriteLine(e);
+                skipped?.Add(label);
             }
         }
-        var logs=Path.Combine(home,"logs");
-        if(Directory.Exists(logs)){
-            SafeFolder(logs);
-            var size=LogFiles(logs).Sum(file=>new FileInfo(file).Length);
-            if(size>0)result.Add(new(logs,L.T("Журналы","Logs"),size));
+        if(ManagedData) {
+            var home=Directory.GetParent(SharedSaves.Folder(this))!.Parent!.FullName;
+            foreach(var cache in new[]{"cache","cache-next","cache-v06"})
+                foreach(var part in new[]{"shaders","pipelines"})
+                    Add(Path.Combine(home,cache,part),(part=="shaders"?L.T("Шейдеры","Shaders"):L.T("Пайплайны","Pipelines"))+" · "+cache);
+            Add(Path.Combine(home,"logs"),L.T("Журналы","Logs"),logs:true);
         }
-        foreach(var d in Archives())
-            result.Add(new(d,Path.GetFileName(d),Walk(d).Sum(file=>new FileInfo(file).Length),true));
+        foreach(var d in Archives())Add(d,Path.GetFileName(d),old:true);
         if(Name is "Darner" or "MiniXS"){
             foreach(var root in new[]{Archive,Path.Combine(Root,"Archive - old builds")}.Distinct(StringComparer.OrdinalIgnoreCase)){
                 if(!Directory.Exists(root))continue;
@@ -147,6 +169,7 @@ partial record Port
                 foreach(var d in Directory.EnumerateDirectories(root,Name+" *")){
                     if(!System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(d),
                         "^"+Name+@" \d+(?:\.\d+){1,3} \d{8}-\d{6}-\d{3}$"))continue;
+                    if(new DirectoryInfo(d).LinkTarget!=null)continue;
                     SafeFolder(d);
                     if(Directory.GetFileSystemEntries(d) is [var only] && File.Exists(only) &&
                         Path.GetFileName(only).Equals(Asset,StringComparison.OrdinalIgnoreCase) && new FileInfo(only).LinkTarget==null)
@@ -183,7 +206,7 @@ partial record Port
             if(Path.GetFileName(item.Path)=="logs"){
                 foreach(var file in LogFiles(item.Path))File.Delete(file);
             }else{
-                _=Walk(item.Path).Count();
+                if(TreeBytes(new DirectoryInfo(item.Path))!=item.Bytes)throw new IOException(L.T("Содержимое папки изменилось","Folder contents changed"));
                 Directory.Delete(item.Path,true);
             }
         }

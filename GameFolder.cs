@@ -40,7 +40,7 @@ public partial class Main
     async Task<bool> EnsureGame()
     {
         if(Port.ValidGame(Port.Game))return true;
-        if(!await Prompt(L.T("Где установлена игра?","Where is the game installed?"),L.T("Выбери папку с ","Choose the folder containing ")+Port.GameName+L.T(". Хаб запомнит её для Darner и MiniXS. Изменить путь можно в настройках.",". The hub remembers it for Darner and MiniXS. You can change it in Settings."),L.T("Выбрать папку","Select folder")))return false;
+        if(!await Prompt(L.T("Где установлена игра?","Where is the game installed?"),L.T("Выбери папку с ","Choose the folder containing ")+Port.GameName+L.T(". Хаб запомнит её для запуска и новых установок. Изменить путь можно в настройках.",". The hub remembers it for launches and new installs. You can change it in Settings."),L.T("Выбрать папку","Select folder")))return false;
         if(await ChooseGame() is not string path)return false;
         try {
             var next=preferences with { GameFolder=path };

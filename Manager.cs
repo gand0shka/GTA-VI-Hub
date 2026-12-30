@@ -13,7 +13,7 @@ namespace Launch;
 
 public partial class Main
 {
-    static string Size(long bytes)=>bytes>=1073741824?$"{bytes/1073741824d:0.##} GB":bytes>=1048576?$"{bytes/1048576d:0.#} MB":$"{Math.Ceiling(bytes/1024d)} KB";
+    static string Size(long bytes)=>bytes>=1073741824?$"{bytes/1073741824d:0.##} "+L.T("ГБ","GB"):bytes>=1048576?$"{bytes/1048576d:0.#} "+L.T("МБ","MB"):$"{Math.Ceiling(bytes/1024d)} "+L.T("КБ","KB");
     async Task ShowManager()
     {
         if(Selected is not Entry item||installing||checking)return;
@@ -23,6 +23,7 @@ public partial class Main
         ManagerBack.Focus();
         ManagerScroll.ScrollToHome();
         ManagerRows.Children.Clear();
+        ManagerStatus.ToolTip=null;
         ManagerStatus.Text=statsError;
         TextBlock Text(string text,string color="Muted",int size=14){
             var block=new TextBlock{Text=text,FontSize=size,TextWrapping=TextWrapping.Wrap,VerticalAlignment=VerticalAlignment.Center};
@@ -54,29 +55,40 @@ public partial class Main
             return;
         }
         try{
-            var path=SharedSaves.History(p);
-            var open=Row(L.T("Копии перед запуском","Pre-launch backups")+(SharedSaves.Connected(SharedSaves.Folder(p))?L.T(" · общие"," · shared"):""),
-                L.T("Хаб хранит пять последних копий сохранений. Первая появится после запуска с сохранениями.","Keeps the last five backups. The first is made when you launch with existing saves."),L.T("Открыть папку","Open folder"));
-            open.IsEnabled=Directory.Exists(path);
-            open.ToolTip=path;
-            open.Click+=async (_,_)=>{
-                try{Process.Start(new ProcessStartInfo(path){UseShellExecute=true});}
-                catch(Exception e){await Prompt(L.T("Не удалось открыть папку","Cannot open folder"),e.Message);}
-            };
+            if(p.ManagedData){
+                var path=SharedSaves.History(p);
+                var open=Row(L.T("Копии перед запуском","Pre-launch backups")+(SharedSaves.Connected(SharedSaves.Folder(p))?L.T(" · общие"," · shared"):""),
+                    L.T("Хаб хранит пять последних копий сохранений. Первая появится после запуска с сохранениями.","Keeps the last five backups. The first is made when you launch with existing saves."),L.T("Открыть папку","Open folder"));
+                open.IsEnabled=Directory.Exists(path);
+                open.ToolTip=path;
+                open.Click+=async (_,_)=>{
+                    try{Process.Start(new ProcessStartInfo(path){UseShellExecute=true});}
+                    catch(Exception e){await Prompt(L.T("Не удалось открыть папку","Cannot open folder"),e.Message);}
+                };
+            }else Row(L.T("Сохранения","Saves"),L.T("Папку сохранений определяет лаунчер. Хаб её не меняет.","This launcher controls its save folder. Hub leaves it untouched."));
             var waiting=Text(L.T("Считаю размер файлов…","Checking file sizes…"));
             ManagerRows.Children.Add(waiting);
-            var list=await Task.Run(()=>p.CleanupList());
-            if(!ManagerRows.Children.Contains(waiting)||!ManagePane.IsVisible)return;
-            ManagerRows.Children.Remove(waiting);
+            var skipped=new List<string>();
+            List<CleanItem> list;
+            bool active;
+            try {list=await Task.Run(()=>p.CleanupList(skipped));}
+            catch(Exception) when(!ManagerRows.Children.Contains(waiting)||!ManagePane.IsVisible){return;}
+            finally {active=ManagerRows.Children.Contains(waiting);ManagerRows.Children.Remove(waiting);}
+            if(!active||!ManagePane.IsVisible||Selected!=item)return;
+            if(skipped.Count>0){
+                ManagerStatus.Text=L.T("Папки по ссылкам или без доступа пропущены","Skipped linked or inaccessible folders");
+                ManagerStatus.ToolTip=string.Join("\n",skipped);
+            }
             var previous=list.FirstOrDefault(c=>c.Old && p.Point(c.Path)?.After==item.Current?.ToString());
             if(previous!=null){
                 var version=p.Point(previous.Path)!.Before;
+                if(BuildId.TryParse(version,out var id))version=p.Format(id);
                 var undo=Row(L.T("Предыдущая версия","Previous version")+"  "+version,L.T("Для всех профилей этой сборки.","Applies to all profiles of this build."),L.T("Откатить","Roll back"));
                 undo.Click+=async (_,_)=>{
                     if(await Prompt(L.T("Вернуть версию ","Restore version ")+version+"?",L.T("Закрой игру и лаунчеры. Текущие файлы сборки будут заменены.","Close the game and launchers. Current build files will be replaced."),L.T("Откатить","Roll back"),item))
                         await Maintain(()=>p.Rollback(previous.Path),true);
                 };
-            }else Row(L.T("Откат версии","Rollback"),L.T("Появится после обновления сборки через хаб 1.1.8 или новее.","Available after updating the build through Hub 1.1.8 or later."));
+            }else Row(L.T("Откат версии","Rollback"),L.T("Будет доступен после обновления этой сборки через хаб.","Available after you update this build through the hub."));
             var clean=Row(L.T("Очистка","Cleanup"),list.Count==0?L.T("Нет файлов для очистки.","Nothing to clean."):L.T("Кэш соберётся заново. Удаление старой версии отключит откат к ней.","Caches will rebuild. Removing an old version prevents rollback to it."),L.T("Очистить","Clean"));
             clean.IsEnabled=false;
             var choices=new List<CheckBox>();

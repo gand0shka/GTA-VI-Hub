@@ -13,14 +13,15 @@ namespace Launch;
 public partial class Main
 {
     const string HubExe="GTA VI Hub.exe";
-    static readonly Version HubCurrent=Version.Parse(typeof(Main).Assembly.GetName().Version!.ToString(3));
+    static readonly Version HubBuild=typeof(Main).Assembly.GetName().Version!;
+    static readonly Version HubCurrent=Version.Parse(HubBuild.ToString(3));
     static readonly Port HubSource=new("GTA VI Hub",HubExe,"gand0shka/GTA-VI-Hub","GTA-VI-Hub-win-x64.zip","","");
     Release? available;
     CancellationTokenSource? hubCancel;
 
     void InitHubUpdate()
     {
-        HubVersion.Text="GTA VI Hub  "+HubCurrent;
+        HubVersion.Text="GTA VI Hub  "+HubBuild.ToString(HubBuild.Revision==0?3:4);
         HubUpdate.Click+=async (_,_)=>{
             if(hubCancel!=null){hubCancel.Cancel();return;}
             if(available is {} release)await Upgrade(release);
@@ -32,6 +33,7 @@ public partial class Main
     {
         if(!HubUpdate.IsEnabled || installing)return;
         HubUpdate.IsEnabled=false;
+        HubState.ToolTip=null;
         HubState.Text=L.T("Проверяю GitHub…","Checking GitHub…");
         try {
             var release=await HubSource.Latest(new BuildId(HubCurrent));
@@ -39,9 +41,12 @@ public partial class Main
             HubUpdate.Content=available==null?L.T("Проверить","Check"):L.T("Обновить хаб","Update hub");
             HubState.Text=available==null?L.T("Установлена последняя версия","Up to date"):(L.En?$"Available {release.Tag} · {release.Size/1048576d:F1} MB":$"Доступна {release.Tag} · {release.Size/1048576d:F1} МБ");
             if(available!=null) {
-                Options.Content="↑";
-                Options.FontFamily=FontFamily;
+                UpdateDot.Visibility=Visibility.Visible;
                 Options.ToolTip=L.T("Настройки · обновить хаб до ","Settings · update hub to ")+release.Tag;
+            }
+            else {
+                UpdateDot.Visibility=Visibility.Collapsed;
+                Options.SetResourceReference(ToolTipProperty,"Ui19");
             }
         } catch(Exception e) {
             HubState.Text=L.T("Не удалось проверить GitHub. Повтори позже.","Could not check GitHub. Try again later.");
@@ -69,6 +74,8 @@ public partial class Main
         if(!await Prompt(L.T("Обновить хаб до ","Update hub to ")+release.Tag+"?",
             L.T("Хаб перезапустится. Сохранённые настройки и ярлыки останутся на месте. Несохранённые изменения настроек будут потеряны.\n\n","The hub will restart. Saved settings and shortcuts will stay in place. Unsaved changes will be lost.\n\n")+release.Notes,L.T("Обновить","Update"),cancelLabel:startupOffer?L.T("Позже","Later"):L.T("Отмена","Cancel")))return;
         if(startupOffer)OpenSettings();
+        NetworkTab.IsChecked=true;
+        SettingsNav.IsEnabled=false;
         installing=true;
         State();
         SaveSettings.IsEnabled=CancelSettings.IsEnabled=PickGame.IsEnabled=false;
@@ -98,7 +105,7 @@ public partial class Main
             hubCancel=null;
             try {Directory.Delete(stage,true);}catch(Exception e){Debug.WriteLine(e);}
             installing=false;
-            SaveSettings.IsEnabled=CancelSettings.IsEnabled=PickGame.IsEnabled=HubUpdate.IsEnabled=true;
+            SettingsNav.IsEnabled=SaveSettings.IsEnabled=CancelSettings.IsEnabled=PickGame.IsEnabled=HubUpdate.IsEnabled=true;
             HubUpdate.Content=L.T("Обновить хаб","Update hub");
             State();
         }

@@ -71,7 +71,7 @@ internal static partial class SharedSaves
     }
     internal static void Idle()
     {
-        foreach(var name in new[]{"darner","MiniXS","victory","Foxhound","vodka","vodka-launcher","larp","larp-znver5","larp-launcher","game_scarlett_master"})
+        foreach(var name in new[]{"darner","MiniXS","victory","Foxhound","vodka","vodka-launcher","larp","larp-znver5","larp-launcher","game_scarlett_master","tequila","tequila-launcher","vodka-continued","vodka-continued-launcher","mandy-launcher","leonida","Suspect-Launcher"})
             if(Process.GetProcessesByName(name).Length!=0)throw new IOException(L.T("Сначала закрой ","Close ")+name+L.T(" и игру."," and the game first."));
     }
     static void Junction(string path,string target)
@@ -208,7 +208,7 @@ public partial class Main
             BackupSaves.IsEnabled=slots>0;
             SaveHint.Text=shared?(L.En?$"Shared slots: {slots}. Only play one build at a time.":$"Слотов в общей папке: {slots}. Играй только в одной сборке за раз."):
                 L.T("Выбери сборку с нужным прогрессом, затем подключи остальные.","Choose the build with your progress, then link the others.");
-            foreach(var p in Port.All.Where(p=>File.Exists(p.Exe))){
+            foreach(var p in Port.All.Where(p=>File.Exists(p.Exe)&&p.ManagedData).OrderBy(p=>p.Name)){
                 var dir=SharedSaves.Folder(p);
                 var row=new DockPanel {Margin=new Thickness(0,6,0,0),ToolTip=dir};
                 var button=new Button {MinWidth=135,Height=34};
@@ -233,13 +233,14 @@ public partial class Main
     async Task SaveAction(Port? port,bool detach=false)
     {
         if(installing || checking || pendingDialog!=null)return;
+        if(port!=null && !port.ManagedData){RefreshSaves();return;}
         var path=port==null?null:SharedSaves.Folder(port);
         bool create=!Directory.Exists(SharedSaves.Root);
         string? restore=null;
         if(detach && port!=null && path!=null) {
             try {
                 var physical=SharedSaves.Physical(path);
-                var alias=Port.All.FirstOrDefault(p=>p!=port && File.Exists(p.Exe) &&
+                var alias=Port.All.FirstOrDefault(p=>p!=port && File.Exists(p.Exe) && p.ManagedData &&
                     string.Equals(physical,SharedSaves.Physical(SharedSaves.Folder(p)),StringComparison.OrdinalIgnoreCase));
                 if(alias!=null){
                     await Prompt(L.T("Общая папка данных","Shared data folder"),port.Name+L.T(" и "," and ")+alias.Name+L.T(" используют одну папку данных. Отдельное отключение затронет обе сборки. Сначала раздели их папки данных."," use the same data folder. Unlinking affects both builds. Separate their data folders first."));

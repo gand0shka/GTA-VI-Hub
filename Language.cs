@@ -14,11 +14,19 @@ public partial class Main
     void SetLanguage(string? language)
     {
         L.En=language==null ? CultureInfo.CurrentUICulture.TwoLetterISOLanguageName!="ru" : language=="en";
+        CultureInfo.CurrentCulture=CultureInfo.GetCultureInfo(L.En?"en-US":"ru-RU");
         Resources["Ui14"]=L.T("Нажми или перетащи, чтобы выбрать сборку","Click or drag to select a build");
         Resources["Ui15"]=L.T("Сборки","Builds");
         Resources["Ui16"]=L.T("Каталог","Catalog");
         Resources["Ui17"]=L.T("Проверить версии","Check updates");
         Resources["Ui18"]=L.T("Добавить сборку","Add build");
+        Resources["SaveScope"]=L.T("Операции с сохранениями выполняются сразу.","Changes to save files take effect immediately.");
+        Resources["GeneralTitle"]=L.T("Общие","General");
+        Resources["VisualTitle"]=L.T("Оформление","Appearance");
+        Resources["FilesTitle"]=L.T("Сохранения","Saves");
+        Resources["NetworkTitle"]=L.T("Обновления","Updates");
+        Resources["LanguageTitle"]=L.T("Язык интерфейса","Language");
+        Resources["StartTitle"]=L.T("Запуск","Startup");
         Resources["Ui19"]=L.T("Настройки","Settings");
         Resources["Ui20"]=L.T("А–Я","A–Z");
         Resources["Ui21"]=L.T("По названию","By name");

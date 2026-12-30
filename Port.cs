@@ -75,8 +75,13 @@ partial record Port(string Name, string Relative, string Repo, string Asset, str
     public string DirectoryPath => Path.GetDirectoryName(Exe)!;
     internal string Source => Github ? "GitHub" :
         Repo.StartsWith("github/") ? L.T("Зеркало GTA HUB","GTA HUB mirror") : "GTA HUB";
-    public bool Github => Name is "LMB" or "GTA VI Hub";
+    public bool Github => IsLmb || Name is "Tequila" or "Mandy" or "Suspect" or "GTA VI Hub";
     public static readonly Port[] All = {
+        new("Tequila",@"Tequila\tequila-launcher.exe","recompdev/tequila","tequila-win64.zip","",""),
+        new("Vodka Continued",@"Vodka-Continued\vodka-continued-launcher.exe","ClemEsBot1/vodka-continued","vodka-continued-win64.zip","",""),
+        new("Suspect",@"Suspect\Suspect-Launcher.exe","DKSus17/Suspect","Suspect-Launcher.exe","",""),
+        new("Mandy",@"Mandy\mandy-launcher.exe","MandyFR/mandy","mandy-win64.zip","",""),
+        new("LMB Native",@"LMB-Native\larp-launcher.exe","larp-more-better/larp-more-better","lmb.zip","",""),
         new("LMB",@"LMB\larp-launcher.exe","larp-more-better/larp-more-better","lmb.zip","",""),
         new("Darner", @"Darner\darner.exe","TrustNo1/Darner","darner.exe","2026.12.16.03","F67F8126A127C9384F79D2CAA042D4B720AB6F855879ABF397562E6A0BB02435"),
         new("MiniXS",@"MiniXS\MiniXS.exe","github/Androtim--MiniVI","MiniXS.exe","2.2.1","4B449AF4ED1EC949A95CC10D3236E14208C269F391FF5DD54030F4C98E47E584"),
@@ -95,32 +100,35 @@ partial record Port(string Name, string Relative, string Repo, string Asset, str
         };
     }
 
-    static readonly HttpClient Http = new() { Timeout=TimeSpan.FromMinutes(6), DefaultRequestHeaders = {{"User-Agent","VI-Hub/1.0"}} };
+    static readonly string UserAgent = "VI-Hub/"+typeof(Port).Assembly.GetName().Version!.ToString(3);
+    static readonly HttpClient Http = new() { Timeout=TimeSpan.FromMinutes(6), DefaultRequestHeaders = {{"User-Agent",UserAgent}} };
     static string Digest(string path)
     {
         using var stream=File.OpenRead(path);
         return Convert.ToHexString(SHA256.HashData(stream));
     }
     string Stamp => Path.Combine(Folder,Name+".version");
-    string VodkaLauncher=>Path.Combine(DirectoryPath,"vodka-launcher.exe");
+    string LauncherPath=>Name=="Vodka"?Path.Combine(DirectoryPath,"vodka-launcher.exe"):Exe;
     internal BuildId? LauncherVersion()
     {
-        if(Name!="Vodka" || !File.Exists(VodkaLauncher))return null;
-        var info=FileVersionInfo.GetVersionInfo(VodkaLauncher);
+        if((Name!="Vodka" && !PortableLauncher) || !File.Exists(LauncherPath))return null;
+        var info=FileVersionInfo.GetVersionInfo(LauncherPath);
         var product=info.ProductVersion?.Split('+')[0];
         return BuildId.TryParse(product,out var id) || BuildId.TryParse(info.FileVersion,out id)?id:null;
     }
     // A launcher version alone must never authorize overwriting a modified engine.
-    internal async Task<BuildId?> RecognizeVodka(BuildId candidate,Release latest)
+    internal async Task<BuildId?> RecognizeLauncherUpdate(BuildId candidate,Release latest)
     {
-        if(Name!="Vodka")return null;
+        if(Name!="Vodka" && !PortableLauncher)return null;
         var release=latest.Version==candidate?latest:await FetchRelease(null,false,candidate);
-        var archive=Path.Combine(Path.GetTempPath(),"hub-vodka-"+Guid.NewGuid().ToString("N")+".zip");
+        if(release.MetadataOnly || release.Size==0 || release.Version!=candidate)return null;
+        var archive=Path.Combine(StageRoot,".hub-verify-"+Guid.NewGuid().ToString("N")+".zip");
         try {
-            await DownloadVerified("Vodka",release,archive,new Progress<string>()).ConfigureAwait(false);
+            await DownloadVerified(Name,release,archive,new Progress<string>()).ConfigureAwait(false);
             using var zip=ZipFile.OpenRead(archive);
-            using var engine=File.OpenRead(Exe);
-            using var launcher=File.OpenRead(VodkaLauncher);
+            var enginePath=Name=="Vodka"?Exe:Path.Combine(DirectoryPath,Engine!);
+            using var engine=File.OpenRead(enginePath);
+            using var launcher=File.OpenRead(LauncherPath);
             string? Match(string name,Stream installed) {
                 var entry=zip.GetEntry(name);
                 if(entry==null || entry.Length!=installed.Length || entry.Length>300_000_000)return null;
@@ -128,8 +136,10 @@ partial record Port(string Name, string Relative, string Repo, string Asset, str
                 var hash=SHA256.HashData(installed);
                 return hash.SequenceEqual(SHA256.HashData(stream))?Convert.ToHexString(hash):null;
             }
-            var digest=Match("vodka.exe",engine);
-            if(digest==null || Match("vodka-launcher.exe",launcher)==null)return null;
+            var engineHash=Match(Path.GetFileName(enginePath),engine);
+            var launcherHash=Match(Path.GetFileName(LauncherPath),launcher);
+            if(engineHash==null || launcherHash==null)return null;
+            var digest=Name=="Vodka"?engineHash:launcherHash;
             var temp=Stamp+"."+Guid.NewGuid().ToString("N")+".tmp";
             try {
                 File.WriteAllLines(temp,[candidate.ToString(),digest]);
@@ -148,7 +158,7 @@ partial record Port(string Name, string Relative, string Repo, string Asset, str
     }
     internal static volatile bool AllowDirectRetry;
     static readonly HttpClient DirectMetadata=new(new SocketsHttpHandler { UseProxy=false, AllowAutoRedirect=false, UseCookies=false }) {
-        DefaultRequestHeaders={{"User-Agent","VI-Hub/1.1.14"}}
+        DefaultRequestHeaders={{"User-Agent",UserAgent}}
     };
     static async Task<string> Metadata(string url,System.Threading.CancellationToken token)
     {
@@ -157,7 +167,9 @@ partial record Port(string Name, string Relative, string Repo, string Asset, str
         try {return await Http.GetStringAsync(url,first.Token);}
         catch(Exception e) when(AllowDirectRetry && !token.IsCancellationRequested &&
             e is HttpRequestException {StatusCode:null} or OperationCanceledException or IOException){
-            return await DirectMetadata.GetStringAsync(url,token);
+            using var response=await OpenAsset(new Uri(url),true,token,metadata:true);
+            response.EnsureSuccessStatusCode();
+            return await response.Content.ReadAsStringAsync(token);
         }
     }
 
@@ -172,7 +184,13 @@ partial record Port(string Name, string Relative, string Repo, string Asset, str
         return await QueryRelease(local,previews,null,mirror:true);
     }
 
-    public Task<Release> Latest(BuildId? local,bool previews=false)=>FetchRelease(local,previews,null);
+    public async Task<Release> Latest(BuildId? local,bool previews=false)
+    {
+        var result=await FetchRelease(local,previews,null);
+        // Never overwrite a classic, possibly modded installation with the native runtime.
+        if(Name=="LMB" && result.Version.Core>=new Version(0,9))return result with {MetadataOnly=true};
+        return result;
+    }
     async Task<Release> FetchRelease(BuildId? local,bool previews,BuildId? exact)
     {
         for(int attempt=0;;attempt++) {
@@ -186,7 +204,7 @@ partial record Port(string Name, string Relative, string Repo, string Asset, str
             }
         }
     }
-    string[] PackageNames(string tag) => Name=="LMB"
+    string[] PackageNames(string tag) => IsLmb
         ? [$"LarpMoreBetter-{tag.TrimStart('v','V')}.zip",$"larp-more-better-{tag}-universal.zip"]
         : [Asset];
     // Public release pages remain available when a shared IP exhausts the API quota.
@@ -227,7 +245,7 @@ partial record Port(string Name, string Relative, string Repo, string Asset, str
         using var timeout=new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(Name=="Vodka"?14:15));
         var host=server??(Github?"api.github.com":"git.gtahub.st");
         var api="https://"+host+(Github?"/repos/":"/api/v1/repos/");
-        var suffix=exact!=null?"/tags/v"+exact:previews?(Github?"?per_page=50":"?limit=50"):"/latest";
+        var suffix=exact!=null?"/tags/"+(Name=="Vodka Continued"?"vodka-continued-":"v")+exact:previews?(Github?"?per_page=50":"?limit=50"):"/latest";
         var json=await Metadata(api+(mirror?"github/git.vodka.build--skuza--vodka":Repo)+"/releases"+suffix,timeout.Token);
         using var doc=JsonDocument.Parse(json);
         JsonElement root=default;
@@ -235,7 +253,8 @@ partial record Port(string Name, string Relative, string Repo, string Asset, str
         foreach(var item in previews?doc.RootElement.EnumerateArray().ToArray():new[]{doc.RootElement}) {
             if(item.GetProperty("draft").GetBoolean())continue;
             var name=item.GetProperty("tag_name").GetString();
-            if(!BuildId.TryParse(name,out var id))continue;
+            var number=Name=="Vodka Continued" && name?.StartsWith("vodka-continued-",StringComparison.Ordinal)==true ? name["vodka-continued-".Length..] : name;
+            if(!BuildId.TryParse(number,out var id) || NativeLmb && id.Core<new Version(0,9))continue;
             if(exact!=null ? id!=exact : !previews && (item.GetProperty("prerelease").GetBoolean() || id.Stage!=""))continue;
             if(version!=null && id.CompareTo(version)<=0)continue;
             if(previews && !mirror && !item.GetProperty("assets").EnumerateArray().Any(a=>PackageNames(name!).Contains(a.GetProperty("name").GetString())))continue;
@@ -249,13 +268,14 @@ partial record Port(string Name, string Relative, string Repo, string Asset, str
         var asset=PackageNames(tag).Select(n=>files.SingleOrDefault(x=>x.GetProperty("name").GetString()==n))
             .FirstOrDefault(x=>x.ValueKind==JsonValueKind.Object);
         if(asset.ValueKind!=JsonValueKind.Object)throw new InvalidDataException(L.T("Нет полного пакета для ","No full package for ")+Name+" "+tag);
-        var url=new Uri(asset.GetProperty(Github?"url":"browser_download_url").GetString()!);
-        if(url.Scheme!="https" || url.Host!=host || !url.IsDefaultPort) throw new InvalidDataException(L.T("Адрес загрузки изменился","Download URL changed"));
+        var url=new Uri(asset.GetProperty("browser_download_url").GetString()!);
+        var expected=new Uri($"https://{(Github?"github.com":host)}/{Repo}/releases/download/{tag}/{asset.GetProperty("name").GetString()}");
+        if(url!=expected || url.UserInfo.Length!=0 || !url.IsDefaultPort) throw new InvalidDataException(L.T("Адрес загрузки изменился","Download URL changed"));
         var notes=root.GetProperty("body").GetString()??"";
         if(local!=null && version.CompareTo(local)<=0) return new(version,url,"",0,notes,tag);
         string hash;
         if(Github) hash=asset.GetProperty("digest").GetString()?.Replace("sha256:","")??"";
-        else if(Name=="Vodka") {
+        else if(Name is "Vodka" or "Vodka Continued") {
             var folder=new Uri($"https://{host}/{Repo}/releases/download/{tag}/");
             if(url!=new Uri(folder,Asset))throw new InvalidDataException(L.T("Изменился путь Vodka","Vodka path changed"));
             var sums=await Metadata(new Uri(folder,"SHA256SUMS.txt").AbsoluteUri,timeout.Token);
@@ -263,7 +283,7 @@ partial record Port(string Name, string Relative, string Repo, string Asset, str
             hash=matches.Count==1?matches[0].Groups[1].Value:"";
         }
         else if(Name=="MiniXS") {
-            string sha=await Http.GetStringAsync(url+".sha256",timeout.Token);
+            string sha=await Metadata(url+".sha256",timeout.Token);
             hash=Regex.Match(sha.Trim(),@"^[a-fA-F0-9]{64}\b").Value;
         } else {
             var body=root.GetProperty("body").GetString()!;
@@ -305,12 +325,12 @@ partial record Port(string Name, string Relative, string Repo, string Asset, str
     static bool DirectAssetHost(Uri u)=>u.Scheme=="https" && u.IsDefaultPort && u.UserInfo.Length==0 &&
         u.Host is "git.gtahub.st" or "lucia.st" or "git.vodka.build" or "api.github.com" or "github.com" or "release-assets.githubusercontent.com" or "objects.githubusercontent.com";
 
-    static async Task<HttpResponseMessage> OpenAsset(Uri url,bool direct,System.Threading.CancellationToken token)
+    static async Task<HttpResponseMessage> OpenAsset(Uri url,bool direct,System.Threading.CancellationToken token,bool metadata=false)
     {
         for(int hop=0;hop<=5;hop++){
             if(direct && !DirectAssetHost(url))throw new HttpRequestException("Unexpected redirect host");
             using var request=new HttpRequestMessage(HttpMethod.Get,url);
-            request.Headers.Accept.ParseAdd("application/octet-stream");
+            request.Headers.Accept.ParseAdd(metadata?"*/*":"application/octet-stream");
             if(direct && !AllowDirectRetry)throw new OperationCanceledException();
             var response=await (direct?DirectMetadata:Http).SendAsync(request,HttpCompletionOption.ResponseHeadersRead,token);
             if(!direct || (int)response.StatusCode is not (301 or 302 or 303 or 307 or 308))return response;
@@ -350,7 +370,8 @@ partial record Port(string Name, string Relative, string Repo, string Asset, str
     {
         if (Digest(package)!=release.Hash || new FileInfo(package).Length!=release.Size)
             throw new InvalidDataException(L.T("Проверка загрузки не пройдена.","Download verification failed."));
-        var payload=Extract(package,stage,true).Payload;
+        if(release.MetadataOnly)throw new InvalidDataException();
+        var payload=Extract(package,stage,release.Version,true).Payload;
         string temp=Path.Combine(stage,"stamp");
         File.WriteAllLines(temp,[release.Version.ToString(),Digest(Path.Combine(payload,Path.GetFileName(Exe)))]);
         ValidateDestination();
@@ -364,7 +385,7 @@ partial record Port(string Name, string Relative, string Repo, string Asset, str
         }
     }
 
-    (string Payload,List<string> Keys) Extract(string package,string stage,bool first=false)
+    (string Payload,List<string> Keys) Extract(string package,string stage,BuildId version,bool first=false)
     {
         var payload=Path.Combine(stage,"payload");
         Directory.CreateDirectory(payload);
@@ -374,7 +395,7 @@ partial record Port(string Name, string Relative, string Repo, string Asset, str
             long total=0;
             foreach(var entry in zip.Entries) {
                 var key=entry.FullName.Replace('\\','/');
-                if(Name=="LMB") {
+                if(IsLmb) {
                     var prefix=key.IndexOf('/');
                     if(prefix<0 || !Regex.IsMatch(key[..prefix],@"^(?:larp-more-better-v[0-9.]+-universal|LarpMoreBetter-\d+(?:\.\d+){1,3})$"))throw new InvalidDataException(L.T("Изменилась структура LMB","LMB package layout changed"));
                     key=key[(prefix+1)..];
@@ -382,6 +403,7 @@ partial record Port(string Name, string Relative, string Repo, string Asset, str
                     if(!first && key is "bindings.ini" or "options.ini" or "controls.ini" or "env.ini" or "game-dir.txt")continue;
                     if(key.StartsWith("data/",StringComparison.OrdinalIgnoreCase))throw new InvalidDataException(L.T("Неожиданные данные LMB","Unexpected LMB data"));
                 }
+                if((PortableLauncher || NativeLmb) && !PackagePart(key.Split('/')[0]))throw new InvalidDataException(L.T("Неизвестный компонент пакета ","Unexpected package component ")+key);
                 if(key.StartsWith("/") || key.Contains("//") || !Regex.IsMatch(key,@"^[\w. ()+\-/]+$") || key.Split('/').Any(s=>s==".."||s.TrimEnd(' ','.')!=s))
                     throw new InvalidDataException(L.T("Недопустимый путь ZIP","Invalid ZIP path"));
                 if(entry.Name.Length==0) continue;
@@ -406,20 +428,31 @@ partial record Port(string Name, string Relative, string Repo, string Asset, str
             keys.Add("shader-replace");
         }
         if(Name=="LMB") {
+            if(version.Core>=new Version(0,9))throw new InvalidDataException(Guide);
             if(!keys.Contains("bin/larp.exe"))throw new InvalidDataException(L.T("Не найден bin/larp.exe","Missing bin/larp.exe"));
             keys.RemoveAll(x=>x.StartsWith("bin/"));
             if(keys.Any(x=>x.Contains('/') || x.Equals("data",StringComparison.OrdinalIgnoreCase)))throw new InvalidDataException(L.T("Проверь структуру LMB","Check LMB package"));
             keys.Add("bin");
             if(first && ValidGame(Game))File.WriteAllText(Path.Combine(payload,"game-dir.txt"),Game!);
         }
+        if(PortableLauncher || NativeLmb){
+            if(NativeLmb)CheckNativePackage(payload,keys,version);
+            if(PortableLauncher){
+                if(!keys.Contains(Engine!) || !keys.Any(k=>k.StartsWith("shader-replace/")))
+                    throw new InvalidDataException(L.T("Неполный комплект файлов ","Incomplete package for ")+Name);
+                if(first)PreparePortable(payload);
+            }
+            keys=keys.Select(k=>k.Split('/')[0]).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        }
         return (payload,keys);
     }
     public void Apply(string package,Release release,BuildId current,string stage)
     {
         ValidateDestination();
-        if(Digest(package)!=release.Hash || Installed()!=current || release.Version.CompareTo(current)<=0)
+        if(Digest(package)!=release.Hash || new FileInfo(package).Length!=release.Size || Installed()!=current || release.Version.CompareTo(current)<=0)
             throw new InvalidDataException(L.T("Файлы изменились. Повтори проверку.","Files changed. Check again."));
-        var (payload,keys)=Extract(package,stage);
+        if(release.MetadataOnly)throw new InvalidDataException();
+        var (payload,keys)=Extract(package,stage,release.Version);
         foreach(var key in keys.Where(x=>x.EndsWith(".exe"))) {
             if(Process.GetProcessesByName(Path.GetFileNameWithoutExtension(key)).Length>0)
                 throw new IOException(L.T("Закрой ","Close ")+key+L.T(" перед обновлением"," before updating"));

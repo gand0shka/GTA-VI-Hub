@@ -19,6 +19,15 @@ internal static partial class SharedSaves
         Idle();
         var dir=Folder(port);
         var source=Connected(dir)?Root:dir;
+        // Older portable Vodka installations may keep their data in a
+        // previous version directory. Back up only that known layout.
+        if(port.Name=="Vodka" && source==dir){
+            var physical=Physical(dir);
+            if(!physical.Equals(dir,StringComparison.OrdinalIgnoreCase) &&
+               System.Text.RegularExpressions.Regex.IsMatch(Path.GetRelativePath(Port.Root,physical),
+                 @"^Vodka-v[0-9.]+\\data\\7952987A$",System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+                source=physical;
+        }
         Plain(source);
         Port.SafeFolder(source);
         if(!Parts.Any(p=>Files(Path.Combine(source,p)).Any()))return;
@@ -95,6 +104,8 @@ public partial class Main
         string[] names=p.Name switch{
             "Foxhound"=>["victory"],
             "LMB"=>["larp","larp-znver5"],
+            "LMB Native"=>["larp"],
+            "Tequila" or "Mandy" or "Vodka Continued"=>[Path.GetFileNameWithoutExtension(p.Engine!)],
             _=>[Path.GetFileNameWithoutExtension(p.Exe)]
         };
         bool active=false;

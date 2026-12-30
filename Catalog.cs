@@ -19,6 +19,7 @@ public partial class Main
         Catalog.Click+=(_,_)=>{
             Library.IsEnabled=false;
             CatalogPane.Visibility=Visibility.Visible;
+            CatalogScroll.ScrollToHome();
             FillCatalog();
             CatalogBack.Focus();
         };
@@ -31,56 +32,71 @@ public partial class Main
     void FillCatalog()
     {
         CatalogRows.Children.Clear();
-        CatalogStatus.Text=L.T("Darner устанавливается в папку игры. Остальные сборки — рядом с папкой хаба.","Darner installs in the game folder. Other builds install beside the hub folder.");
-        foreach(var port in Port.All) {
+        CatalogStatus.Text=L.T("Darner ставится в папку игры. Остальные сборки — рядом с хабом.","Darner installs in the game folder. Other builds install beside the hub.");
+        foreach(var port in Port.All.Where(p=>!p.Legacy || File.Exists(p.Exe))
+                    .OrderBy(p=>p.Legacy).ThenBy(p=>p.Name,StringComparer.CurrentCultureIgnoreCase)) {
             var present=File.Exists(port.Exe);
-            var linked=present && items.Any(i=>i.Port==port && File.Exists(i.Target));
+            var linked=present?items.Where(i=>i.Port==port && File.Exists(i.Target))
+                .OrderByDescending(i=>i.Target.EndsWith(".exe",StringComparison.OrdinalIgnoreCase)).FirstOrDefault():null;
             var action=new Button {
-                Content=linked?L.T("В библиотеке","In library"):present?L.T("Добавить в хаб","Add to hub"):L.T("Скачать","Download"),
-                IsEnabled=!linked, MinWidth=148, VerticalAlignment=VerticalAlignment.Center
+                Content=linked!=null?L.T("Показать","Show in list"):present?L.T("Добавить в хаб","Add to hub"):L.T("Скачать","Download"),
+                MinWidth=136,Height=36,VerticalAlignment=VerticalAlignment.Center,Padding=new Thickness(12,0,12,0),
+                ToolTip=linked!=null?linked.Label:port.DirectoryPath,
             };
-            var row=new DockPanel();
+            var row=new DockPanel{Margin=new Thickness(0,0,0,8)};
             DockPanel.SetDock(action,Dock.Right);
             row.Children.Add(action);
-            var text=new StackPanel { Margin=new Thickness(0,0,12,0) };
-            var title=new TextBlock { Text=port.Name, FontSize=20, FontWeight=FontWeights.Medium };
-            title.SetResourceReference(TextBlock.ForegroundProperty,"Accent");
-            text.Children.Add(title);
-            var source=port.Source;
-            var detail=new TextBlock { TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,6,0,0) };
-            detail.SetResourceReference(TextBlock.ForegroundProperty,"Muted");
-            text.Children.Add(detail);
-            string hint=port.Name switch {
-                "Darner" => Port.ValidGame(Port.Game)?Port.Game!:L.T("Перед установкой выбери папку игры","Select a game folder before installing"),
-                "MiniXS" => L.T("Запуск с путём к игре из настроек хаба","Uses the game folder from Settings"),
-                "LMB" => L.T("Larp More Better · отдельный лаунчер и собственные настройки","Larp More Better · standalone launcher with its own settings"),
-                "Foxhound" => L.T("Выбери Game folder в Foxhound. Профиль игры поставляется отдельно.","Set Game folder in Foxhound. The title profile is distributed separately."),
-                _ => L.T("В Vodka выбери папку на вкладке Play и проверь Runtimes.","In Vodka, select the folder under Play and check Runtimes.")
-            };
-            text.Children.Add(new TextBlock {Text=hint,ToolTip=hint,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,4,0,0)});
+            var icon=new Image{Source=linked?.Icon??Logo(port.Exe,port.Name),Width=28,Height=28,
+                VerticalAlignment=VerticalAlignment.Top,Margin=new Thickness(0,2,14,0)};
+            DockPanel.SetDock(icon,Dock.Left);
+            row.Children.Add(icon);
+            var text=new StackPanel{Margin=new Thickness(0,0,14,0)};
+            var line=new WrapPanel();
+            var title=new TextBlock{Text=port.Name,FontSize=18,FontWeight=FontWeights.Medium,Margin=new Thickness(0,0,12,0)};
+            line.Children.Add(title);
+            var detail=new TextBlock{TextWrapping=TextWrapping.Wrap,FontSize=14,VerticalAlignment=VerticalAlignment.Center};
+            detail.SetResourceReference(TextBlock.ForegroundProperty,"Accent");
+            line.Children.Add(detail);
+            text.Children.Add(line);
+            var hint=new TextBlock{Text=port.Guide,TextWrapping=TextWrapping.Wrap,FontSize=14,LineHeight=19,Margin=new Thickness(0,5,0,0)};
+            hint.SetResourceReference(TextBlock.ForegroundProperty,"Muted");
+            text.Children.Add(hint);
             row.Children.Add(text);
-            var border=new Border { Child=row, Padding=new Thickness(18), Margin=new Thickness(0,0,0,8), CornerRadius=new CornerRadius(10) };
+            var border=new Border{Child=row,Padding=new Thickness(14,12,14,4),Margin=new Thickness(0,0,6,6),CornerRadius=new CornerRadius(7)};
             border.SetResourceReference(BackgroundProperty,"Panel");
             CatalogRows.Children.Add(border);
             if(present) {
-                detail.Text=source+L.T(" · Уже установлена"," · Installed");
-                action.Click+=async (_,_)=>await GetBuild(port,null);
+                var version=linked?.Current is BuildId id?"v"+port.Format(id):linked?.Status;
+                detail.Text=(version==null?"":version+"  ·  ")+(linked==null?L.T("На диске","On disk"):L.T("В библиотеке","In library"));
+                detail.ToolTip=port.Exe;
+                if(linked!=null) {
+                    action.Click+=(_,_)=>{
+                        if(installing)return;
+                        ClosePanel();
+                        Builds.SelectedItem=linked;
+                        Builds.ScrollIntoView(linked);
+                        Builds.Focus();
+                    };
+                } else action.Click+=async (_,_)=>await GetBuild(port,null);
             } else {
-                action.IsEnabled=false;
-                detail.Text=source+L.T(" · Проверяю версию…"," · Checking version…");
+                action.SetResourceReference(BackgroundProperty,"Accent");
+                action.SetResourceReference(ForegroundProperty,"Ink");
                 _=LoadRelease();
             }
             async Task LoadRelease()
             {
                 action.IsEnabled=false;
                 action.Click-=Retry;
+                detail.Text=port.Source+L.T(" · Проверяю версию…"," · Checking version…");
                 try {
                     var release=await port.Latest(null,preferences.Previews);
-                    detail.Text=(L.En?$"{source} · {release.Tag} · {release.Size/1048576d:F1} MB":$"{source} · {release.Tag} · {release.Size/1048576d:F1} МБ");
+                    if(release.MetadataOnly)throw new InvalidDataException(L.T("Нет установочного пакета","No installable package"));
+                    detail.Text=port.Source+"  ·  v"+port.Format(release.Version)+"  ·  "+Size(release.Size);
                     action.Content=L.T("Скачать","Download");
                     action.Click+=async (_,_)=>await GetBuild(port,release);
                 } catch(Exception e) {
-                    detail.Text=source+" · "+(e is OperationCanceledException?L.T("Время ожидания истекло","Request timed out"):e.GetBaseException().Message);
+                    detail.Text=port.Source+" · "+(e is OperationCanceledException?L.T("Время ожидания истекло","Request timed out"):L.T("Нет связи с источником","Source unavailable"));
+                    detail.ToolTip=e.GetBaseException().Message;
                     action.Content=L.T("Повторить","Retry");
                     action.Click+=Retry;
                 }
@@ -93,7 +109,7 @@ public partial class Main
     async Task GetBuild(Port port,Release? release)
     {
         if(installing || checking)return;
-        if(port.Name is "Darner" or "MiniXS" or "LMB" && !Port.ValidGame(Port.Game)) {
+        if((port.Name is "Darner" or "MiniXS" or "LMB" || port.PortableLauncher && release!=null) && !Port.ValidGame(Port.Game)) {
             if(!await EnsureGame())return;
             FillCatalog();
             if(File.Exists(port.Exe))release=null;
